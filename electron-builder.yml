@@ -1,0 +1,69 @@
+appId: com.cloudnest.gallery
+productName: CloudNest
+copyright: Copyright © 2026 CloudNest Contributors
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - dist/**/*
+  - build/icon.ico
+  - package.json
+  - "!**/*.map"
+
+extraResources:
+  - from: build/icon.ico
+    to: icon.ico
+  - from: licenses
+    to: licenses
+  - from: THIRD_PARTY_NOTICES.md
+    to: THIRD_PARTY_NOTICES.md
+  - from: README.md
+    to: README.md
+  - from: SECURITY_AUDIT.md
+    to: SECURITY_AUDIT.md
+
+asar: true
+compression: maximum
+npmRebuild: false
+electronDist: node_modules/electron/dist
+
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+  requestedExecutionLevel: asInvoker
+
+# Harden the packaged Electron runtime. These fuses are applied to the shipped binaries
+# only; `npm start` for local development keeps normal Node/inspector support.
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+
+nsis:
+  artifactName: CloudNest-${version}-setup.${ext}
+  include: installer.nsh
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: 云巢
+  uninstallDisplayName: 云巢
+  installerLanguages: [zh_CN]
+  language: "2052"
+
+portable:
+  artifactName: CloudNest-${version}-portable.${ext}
+  requestExecutionLevel: user
+
+publish: null

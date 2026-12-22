@@ -1,0 +1,9 @@
+node_modules/
+dist/
+release/
+.npm-cache/
+.electron-cache/
+.builder-cache/
+.pack-tmp/
+*.log
+tests/artifacts/

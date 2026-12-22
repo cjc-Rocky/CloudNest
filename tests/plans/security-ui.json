@@ -1,0 +1,63 @@
+{
+  "steps": [
+    { "action": "wait", "ms": 2500 },
+    {
+      "action": "eval",
+      "label": "renderer-isolation",
+      "code": "({ requireType: typeof window.require, processType: typeof window.process, moduleType: typeof window.module, apiKeys: Object.keys(window.cloudnest || {}).sort(), url: location.href, csp: document.querySelector('meta[http-equiv=\"Content-Security-Policy\"]')?.content })"
+    },
+    {
+      "action": "eval",
+      "label": "csp-blocks-remote-connect",
+      "code": "fetch('https://example.com/').then(() => 'ALLOWED').catch((error) => 'BLOCKED:' + error.name)"
+    },
+    {
+      "action": "eval",
+      "label": "csp-blocks-remote-image",
+      "code": "new Promise((resolve) => { const image = new Image(); image.onload = () => resolve('ALLOWED'); image.onerror = () => resolve('BLOCKED'); image.src = 'https://example.com/remote.png'; setTimeout(() => resolve('PENDING'), 1500); })"
+    },
+    {
+      "action": "eval",
+      "label": "geolocation-permission",
+      "code": "navigator.permissions.query({ name: 'geolocation' }).then((result) => result.state).catch((error) => 'error:' + error.name)"
+    },
+    {
+      "action": "eval",
+      "label": "camera-microphone-permission",
+      "code": "navigator.mediaDevices.getUserMedia({ audio: true, video: true }).then(() => 'ALLOWED').catch((error) => 'DENIED:' + error.name)"
+    },
+    {
+      "action": "eval",
+      "label": "popup-attempt",
+      "code": "(() => { const opened = window.open('https://example.com/'); return { opened: opened !== null, windowCount: 1 }; })()"
+    },
+    {
+      "action": "eval",
+      "label": "navigate-remote-attempt",
+      "code": "(() => { try { location.href = 'https://example.com/'; } catch (error) { return 'THREW:' + error.name; } return 'REQUESTED'; })()"
+    },
+    { "action": "wait", "ms": 900 },
+    {
+      "action": "eval",
+      "label": "still-on-local-app-after-remote-nav",
+      "code": "({ href: location.href, title: document.title, apiPresent: typeof window.cloudnest === 'object', sample: document.body.innerText.slice(0, 30) })"
+    },
+    {
+      "action": "eval",
+      "label": "navigate-custom-scheme-attempt",
+      "code": "(() => { try { location.href = 'cloudnest://original/demo-p01'; } catch (error) { return 'THREW:' + error.name; } return 'REQUESTED'; })()"
+    },
+    { "action": "wait", "ms": 900 },
+    {
+      "action": "eval",
+      "label": "still-on-local-app-after-scheme-nav",
+      "code": "({ href: location.href, title: document.title, apiPresent: typeof window.cloudnest === 'object', picker: !!document.querySelector('.picker-modal') })"
+    },
+    {
+      "action": "eval",
+      "label": "unknown-protocol-id",
+      "code": "fetch('cloudnest://original/not-in-library').then((r) => 'STATUS:' + r.status).catch((error) => 'REJECTED:' + error.name)"
+    },
+    { "action": "quit" }
+  ]
+}

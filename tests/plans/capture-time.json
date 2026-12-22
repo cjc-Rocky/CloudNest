@@ -1,0 +1,43 @@
+{
+  "steps": [
+    {
+      "action": "wait",
+      "ms": 2400
+    },
+    {
+      "action": "eval",
+      "label": "capture-picker",
+      "code": "({rows:[...document.querySelectorAll('.folder-row:not(.folder-row-skeleton) .folder-name')].map(e=>e.textContent)})"
+    },
+    {
+      "action": "eval",
+      "label": "capture-select-folder",
+      "code": "(() => { const row=[...document.querySelectorAll('.folder-row')].find(r=>r.querySelector('.folder-name')?.textContent==='拍摄时间测试'); row?.querySelector('.folder-check')?.click(); return !!row; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 450
+    },
+    {
+      "action": "eval",
+      "label": "capture-save",
+      "code": "(() => { document.querySelector('.picker-actions .btn-primary')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 2400
+    },
+    {
+      "action": "eval",
+      "label": "capture-gallery",
+      "code": "({title:document.querySelector('.page-heading h1')?.textContent,meta:document.querySelector('.page-heading p')?.textContent,groups:[...document.querySelectorAll('.day-group')].map(g=>({label:g.getAttribute('aria-label'),days:g.querySelector('.day-heading')?.innerText.replace(/\\n/g,' | '),tiles:[...g.querySelectorAll('.tile')].map(t=>({name:t.querySelector('.tile-name')?.textContent,clock:t.querySelector('.tile-clock')?.textContent??null}))})),broken:[...document.querySelectorAll('.tile-image')].filter(i=>i.complete&&i.naturalWidth===0).length})"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/capture-time/01-timeline-by-capture-time.png"
+    },
+    {
+      "action": "quit"
+    }
+  ]
+}

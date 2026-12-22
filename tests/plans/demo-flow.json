@@ -1,0 +1,197 @@
+{
+  "steps": [
+    { "action": "wait", "ms": 2200 },
+    {
+      "action": "eval",
+      "label": "picker-initial",
+      "code": "({ w: innerWidth, h: innerHeight, dpr: devicePixelRatio, text: document.body.innerText.slice(0, 900), rows: [...document.querySelectorAll('.folder-row:not(.folder-row-skeleton) .folder-name')].map(e => e.textContent) })"
+    },
+    { "action": "shot", "path": "tests/artifacts/demo-e2e/01-folder-picker.png" },
+    {
+      "action": "eval",
+      "label": "enter-phone-folder",
+      "code": "(() => { const rows = [...document.querySelectorAll('.folder-row')]; const row = rows.find(r => r.querySelector('.folder-name')?.textContent === '手机相册'); row?.querySelector('.folder-go')?.click(); return !!row; })()"
+    },
+    { "action": "wait", "ms": 800 },
+    {
+      "action": "eval",
+      "label": "subfolders",
+      "code": "({ crumbs: [...document.querySelectorAll('.crumb')].map(e => e.textContent.trim()), rows: [...document.querySelectorAll('.folder-row:not(.folder-row-skeleton) .folder-name')].map(e => e.textContent) })"
+    },
+    { "action": "shot", "path": "tests/artifacts/demo-e2e/02-folder-subfolders.png" },
+    {
+      "action": "eval",
+      "label": "go-root",
+      "code": "(() => { [...document.querySelectorAll('.crumb')].find(b => b.textContent.includes('我的文件'))?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 700 },
+    {
+      "action": "eval",
+      "label": "select-three-folders",
+      "code": "(() => { for (const name of ['手机相册', '旅行与风景', '旧手机备份']) { const row = [...document.querySelectorAll('.folder-row')].find(r => r.querySelector('.folder-name')?.textContent === name); row?.querySelector('.folder-check')?.click(); } return true; })()"
+    },
+    { "action": "wait", "ms": 500 },
+    {
+      "action": "eval",
+      "label": "picked-before-save",
+      "code": "({ picked: [...document.querySelectorAll('.picked-name')].map(e => e.textContent), count: document.querySelector('.chosen-count')?.textContent })"
+    },
+    { "action": "shot", "path": "tests/artifacts/demo-e2e/03-folder-selected.png" },
+    {
+      "action": "eval",
+      "label": "save-sources",
+      "code": "(() => { document.querySelector('.picker-actions .btn-primary')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 500 },
+    {
+      "action": "eval",
+      "label": "after-save-state",
+      "code": "({ pickerOpen: !!document.querySelector('.picker-modal'), title: document.querySelector('.page-heading h1')?.textContent, meta: document.querySelector('.page-heading p')?.textContent, scan: document.querySelector('.scan-banner')?.innerText ?? null, tiles: document.querySelectorAll('.tile').length })"
+    },
+    { "action": "wait", "ms": 1500 },
+    {
+      "action": "eval",
+      "label": "gallery-state",
+      "code": "({ title: document.querySelector('.page-heading h1')?.textContent, meta: document.querySelector('.page-heading p')?.textContent, tiles: document.querySelectorAll('.tile').length, images: document.querySelectorAll('.tile-image').length, broken: [...document.querySelectorAll('.tile-image')].filter(i => i.complete && i.naturalWidth === 0).length, groups: [...document.querySelectorAll('.day-heading')].slice(0, 4).map(e => e.innerText.replace(/\\n/g, ' | ')), nav: [...document.querySelectorAll('.nav-item')].map(e => e.innerText.replace(/\\n/g, ' ')), sources: [...document.querySelectorAll('.source-item')].map(e => e.innerText.replace(/\\n/g, ' ')) })"
+    },
+    { "action": "shot", "path": "tests/artifacts/demo-e2e/04-gallery.png" },
+    {
+      "action": "eval",
+      "label": "open-first-photo",
+      "code": "(() => { document.querySelector('.tile-main')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 1700 },
+    {
+      "action": "eval",
+      "label": "photo-viewer",
+      "code": "({ hasViewer: !!document.querySelector('.viewer'), title: document.querySelector('.viewer-heading-text h2')?.textContent, meta: document.querySelector('.viewer-heading-text p')?.textContent, imageComplete: document.querySelector('.viewer-image')?.complete, imageWidth: document.querySelector('.viewer-image')?.naturalWidth, previewTag: document.querySelector('.viewer-preview-tag')?.textContent ?? null, counter: document.querySelector('.viewer-page-indicator')?.textContent })"
+    },
+    { "action": "shot", "path": "tests/artifacts/demo-e2e/05-lightbox-photo.png" },
+    {
+      "action": "eval",
+      "label": "favorite-in-viewer",
+      "code": "(() => { document.querySelector('.viewer-actions .viewer-round')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 500 },
+    {
+      "action": "eval",
+      "label": "favorite-state",
+      "code": "({ pressed: document.querySelector('.viewer-actions .viewer-round')?.getAttribute('aria-pressed'), favNav: [...document.querySelectorAll('.nav-item')].find(b => b.textContent.includes('收藏'))?.innerText.replace(/\\n/g, ' ') })"
+    },
+    {
+      "action": "eval",
+      "label": "close-viewer",
+      "code": "(() => { document.querySelector('.viewer-close')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 400 },
+    {
+      "action": "eval",
+      "label": "go-videos",
+      "code": "(() => { [...document.querySelectorAll('.nav-item')].find(b => b.textContent.includes('视频'))?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 900 },
+    {
+      "action": "eval",
+      "label": "video-tab",
+      "code": "({ title: document.querySelector('.page-heading h1')?.textContent, meta: document.querySelector('.page-heading p')?.textContent, tiles: document.querySelectorAll('.tile').length, videoLabels: document.querySelectorAll('.tile-video-label').length, srcs: [...document.querySelectorAll('.tile-image')].slice(0, 3).map(i => i.getAttribute('src')) })"
+    },
+    { "action": "shot", "path": "tests/artifacts/demo-e2e/06-videos.png" },
+    {
+      "action": "eval",
+      "label": "open-first-video",
+      "code": "(() => { document.querySelector('.tile-main')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 2600 },
+    {
+      "action": "eval",
+      "label": "video-viewer",
+      "code": "(() => { const v = document.querySelector('video.viewer-video'); return { hasViewer: !!document.querySelector('.viewer'), hasVideo: !!v, readyState: v?.readyState, duration: v?.duration, paused: v?.paused, currentTime: v?.currentTime, width: v?.videoWidth, height: v?.videoHeight, errorCode: v?.error?.code ?? null, fallback: !!document.querySelector('.viewer-unsupported') }; })()"
+    },
+    { "action": "shot", "path": "tests/artifacts/demo-e2e/07-lightbox-video.png" },
+    {
+      "action": "eval",
+      "label": "close-video",
+      "code": "(() => { document.querySelector('.viewer-close')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 400 },
+    {
+      "action": "eval",
+      "label": "select-old-source",
+      "code": "(() => { [...document.querySelectorAll('.source-item')].find(b => b.textContent.includes('旧手机备份'))?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 900 },
+    {
+      "action": "eval",
+      "label": "old-source-view",
+      "code": "({ title: document.querySelector('.page-heading h1')?.textContent, meta: document.querySelector('.page-heading p')?.textContent, tiles: document.querySelectorAll('.tile').length, groups: [...document.querySelectorAll('.day-heading')].map(e => e.innerText.replace(/\\n/g, ' | ')) })"
+    },
+    { "action": "shot", "path": "tests/artifacts/demo-e2e/08-source-old.png" },
+    {
+      "action": "eval",
+      "label": "search-dsc",
+      "code": "(() => { const input = document.querySelector('.search-box input'); const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; setter.call(input, 'DSC_'); input.dispatchEvent(new Event('input', { bubbles: true })); return true; })()"
+    },
+    { "action": "wait", "ms": 500 },
+    {
+      "action": "eval",
+      "label": "search-state",
+      "code": "({ title: document.querySelector('.page-heading h1')?.textContent, meta: document.querySelector('.page-heading p')?.textContent, tiles: document.querySelectorAll('.tile').length })"
+    },
+    { "action": "shot", "path": "tests/artifacts/demo-e2e/09-search.png" },
+    {
+      "action": "eval",
+      "label": "clear-search-and-open-manage",
+      "code": "(() => { document.querySelector('.search-clear')?.click(); [...document.querySelectorAll('.nav-item')].find(b => b.textContent.includes('全部时光'))?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 450 },
+    {
+      "action": "eval",
+      "label": "open-manage",
+      "code": "(() => { document.querySelector('.folder-button')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 600 },
+    {
+      "action": "eval",
+      "label": "manage-open-state",
+      "code": "({ picked: [...document.querySelectorAll('.picked-name')].map(e => e.textContent), switches: [...document.querySelectorAll('.picked-card .switch')].map(e => e.getAttribute('aria-checked')) })"
+    },
+    { "action": "shot", "path": "tests/artifacts/demo-e2e/10-folder-manage.png" },
+    {
+      "action": "eval",
+      "label": "phone-not-recursive",
+      "code": "(() => { const card = [...document.querySelectorAll('.picked-card')].find(c => c.querySelector('.picked-name')?.textContent === '手机相册'); card?.querySelector('.switch')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 250 },
+    {
+      "action": "eval",
+      "label": "save-recursive-change",
+      "code": "(() => { document.querySelector('.picker-actions .btn-primary')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 1600 },
+    {
+      "action": "eval",
+      "label": "after-recursive-change",
+      "code": "({ title: document.querySelector('.page-heading h1')?.textContent, meta: document.querySelector('.page-heading p')?.textContent, tiles: document.querySelectorAll('.tile').length, scan: document.querySelector('.scan-banner')?.innerText ?? null, names: [...document.querySelectorAll('.tile')].slice(0, 8).map(t => t.querySelector('.tile-name')?.textContent) })"
+    },
+    { "action": "shot", "path": "tests/artifacts/demo-e2e/11-gallery-after-toggle.png" },
+    {
+      "action": "eval",
+      "label": "open-logout",
+      "code": "(() => { document.querySelector('.account-logout')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 450 },
+    { "action": "shot", "path": "tests/artifacts/demo-e2e/12-logout-confirm.png" },
+    {
+      "action": "eval",
+      "label": "logout-dialog-text",
+      "code": "document.querySelector('.confirm-modal')?.innerText"
+    },
+    {
+      "action": "eval",
+      "label": "cancel-logout",
+      "code": "(() => { document.querySelector('.confirm-actions .btn-ghost')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 250 },
+    { "action": "quit" }
+  ]
+}

@@ -1,0 +1,373 @@
+{
+  "entries": [
+    {
+      "id": "phone",
+      "name": "手机相册",
+      "type": "folder",
+      "parentId": "/"
+    },
+    {
+      "id": "travel",
+      "name": "旅行与风景",
+      "type": "folder",
+      "parentId": "/"
+    },
+    {
+      "id": "camera",
+      "name": "相机原片",
+      "type": "folder",
+      "parentId": "/"
+    },
+    {
+      "id": "old",
+      "name": "旧手机备份",
+      "type": "folder",
+      "parentId": "/"
+    },
+    {
+      "id": "family",
+      "name": "家人与朋友",
+      "type": "folder",
+      "parentId": "/"
+    },
+    {
+      "id": "work",
+      "name": "工作资料",
+      "type": "folder",
+      "parentId": "/"
+    },
+    {
+      "id": "inbox",
+      "name": "待整理",
+      "type": "folder",
+      "parentId": "/"
+    },
+    {
+      "id": "phone-2026",
+      "name": "2026",
+      "type": "folder",
+      "parentId": "phone"
+    },
+    {
+      "id": "phone-pick",
+      "name": "精选",
+      "type": "folder",
+      "parentId": "phone"
+    },
+    {
+      "id": "travel-sea",
+      "name": "海边",
+      "type": "folder",
+      "parentId": "travel"
+    },
+    {
+      "id": "travel-mountain",
+      "name": "山野",
+      "type": "folder",
+      "parentId": "travel"
+    },
+    {
+      "id": "demo-p26",
+      "name": "IMG_20261221_083015.jpg",
+      "type": "file",
+      "parentId": "phone",
+      "asset": "photo-26.jpg",
+      "size": 98115,
+      "createdAt": "2026-12-21T02:30:15.000Z",
+      "updatedAt": "2026-12-21T02:30:15.000Z"
+    },
+    {
+      "id": "demo-p19",
+      "name": "IMG_20261221_121545.jpg",
+      "type": "file",
+      "parentId": "phone",
+      "asset": "photo-19.jpg",
+      "size": 128400,
+      "createdAt": "2026-12-21T06:15:45.000Z",
+      "updatedAt": "2026-12-21T06:15:45.000Z"
+    },
+    {
+      "id": "demo-p01",
+      "name": "IMG_20261221_160512.jpg",
+      "type": "file",
+      "parentId": "phone-2026",
+      "asset": "photo-01.jpg",
+      "size": 206567,
+      "createdAt": "2026-12-21T10:05:12.000Z",
+      "updatedAt": "2026-12-21T10:05:12.000Z"
+    },
+    {
+      "id": "demo-p02",
+      "name": "IMG_20261220_141022.jpg",
+      "type": "file",
+      "parentId": "phone-2026",
+      "asset": "photo-02.jpg",
+      "size": 111419,
+      "createdAt": "2026-12-20T08:10:22.000Z",
+      "updatedAt": "2026-12-20T08:10:22.000Z"
+    },
+    {
+      "id": "demo-v30",
+      "name": "VID_20261220_194512.mp4",
+      "type": "file",
+      "parentId": "phone-2026",
+      "asset": "video-demo.mp4",
+      "thumbAsset": "photo-30.jpg",
+      "size": 1128375,
+      "createdAt": "2026-12-20T13:45:12.000Z",
+      "updatedAt": "2026-12-20T13:45:12.000Z"
+    },
+    {
+      "id": "demo-p10",
+      "name": "IMG_20261208_071245.jpg",
+      "type": "file",
+      "parentId": "phone-2026",
+      "asset": "photo-10.jpg",
+      "size": 83934,
+      "createdAt": "2026-12-08T01:12:45.000Z",
+      "updatedAt": "2026-12-08T01:12:45.000Z"
+    },
+    {
+      "id": "demo-p20",
+      "name": "IMG_20261211_170512.jpg",
+      "type": "file",
+      "parentId": "phone-2026",
+      "asset": "photo-20.jpg",
+      "size": 93897,
+      "createdAt": "2026-12-11T11:05:12.000Z",
+      "updatedAt": "2026-12-11T11:05:12.000Z"
+    },
+    {
+      "id": "demo-p25",
+      "name": "IMG_20261204_103025.jpg",
+      "type": "file",
+      "parentId": "phone-2026",
+      "asset": "photo-25.jpg",
+      "size": 278941,
+      "createdAt": "2026-12-04T04:30:25.000Z",
+      "updatedAt": "2026-12-04T04:30:25.000Z"
+    },
+    {
+      "id": "demo-p29",
+      "name": "Screenshot_2026-09-01-21-08-30.jpg",
+      "type": "file",
+      "parentId": "phone-2026",
+      "asset": "photo-29.jpg",
+      "size": 158065,
+      "createdAt": "2026-09-01T15:08:30.000Z",
+      "updatedAt": "2026-09-01T15:08:30.000Z"
+    },
+    {
+      "id": "demo-p06",
+      "name": "IMG_20261220_101533.jpg",
+      "type": "file",
+      "parentId": "phone-pick",
+      "asset": "photo-06.jpg",
+      "size": 141151,
+      "createdAt": "2026-12-20T04:15:33.000Z",
+      "updatedAt": "2026-12-20T04:15:33.000Z"
+    },
+    {
+      "id": "demo-p14",
+      "name": "mmexport1790915445000.jpg",
+      "type": "file",
+      "parentId": "phone-pick",
+      "asset": "photo-14.jpg",
+      "size": 169323,
+      "createdAt": "2026-10-02T06:30:45.000Z",
+      "updatedAt": "2026-10-02T06:30:45.000Z"
+    },
+    {
+      "id": "demo-v13",
+      "name": "VID_20260813_164205.mp4",
+      "type": "file",
+      "parentId": "travel",
+      "asset": "video-demo.mp4",
+      "thumbAsset": "photo-13.jpg",
+      "size": 1128375,
+      "createdAt": "2026-08-13T10:42:05.000Z",
+      "updatedAt": "2026-08-13T10:42:05.000Z"
+    },
+    {
+      "id": "demo-v27",
+      "name": "VID_20260722_102830.mp4",
+      "type": "file",
+      "parentId": "travel",
+      "asset": "video-demo.mp4",
+      "thumbAsset": "photo-27.jpg",
+      "size": 1128375,
+      "createdAt": "2026-07-22T04:28:30.000Z",
+      "updatedAt": "2026-07-22T04:28:30.000Z"
+    },
+    {
+      "id": "demo-p21",
+      "name": "IMG_20260903_183045.jpg",
+      "type": "file",
+      "parentId": "travel",
+      "asset": "photo-21.jpg",
+      "size": 152567,
+      "createdAt": "2026-09-03T12:30:45.000Z",
+      "updatedAt": "2026-09-03T12:30:45.000Z"
+    },
+    {
+      "id": "demo-p15",
+      "name": "IMG_20260721_183045.jpg",
+      "type": "file",
+      "parentId": "travel-sea",
+      "asset": "photo-15.jpg",
+      "size": 42208,
+      "createdAt": "2026-07-21T12:30:45.000Z",
+      "updatedAt": "2026-07-21T12:30:45.000Z"
+    },
+    {
+      "id": "demo-p16",
+      "name": "IMG_20260721_191530.jpg",
+      "type": "file",
+      "parentId": "travel-sea",
+      "asset": "photo-16.jpg",
+      "size": 108125,
+      "createdAt": "2026-07-21T13:15:30.000Z",
+      "updatedAt": "2026-07-21T13:15:30.000Z"
+    },
+    {
+      "id": "demo-p08",
+      "name": "IMG_20260816_065512.jpg",
+      "type": "file",
+      "parentId": "travel-mountain",
+      "asset": "photo-08.jpg",
+      "size": 137716,
+      "createdAt": "2026-08-16T00:55:12.000Z",
+      "updatedAt": "2026-08-16T00:55:12.000Z"
+    },
+    {
+      "id": "demo-p12",
+      "name": "IMG_20260814_112030.jpg",
+      "type": "file",
+      "parentId": "travel-mountain",
+      "asset": "photo-12.jpg",
+      "size": 91975,
+      "createdAt": "2026-08-14T05:20:30.000Z",
+      "updatedAt": "2026-08-14T05:20:30.000Z"
+    },
+    {
+      "id": "demo-p18",
+      "name": "IMG_20260817_154012.jpg",
+      "type": "file",
+      "parentId": "travel-mountain",
+      "asset": "photo-18.jpg",
+      "size": 263115,
+      "createdAt": "2026-08-17T09:40:12.000Z",
+      "updatedAt": "2026-08-17T09:40:12.000Z"
+    },
+    {
+      "id": "demo-p03",
+      "name": "IMG_20260817_092140.jpg",
+      "type": "file",
+      "parentId": "camera",
+      "asset": "photo-03.jpg",
+      "size": 154564,
+      "createdAt": "2026-08-17T03:21:40.000Z",
+      "updatedAt": "2026-08-17T03:21:40.000Z"
+    },
+    {
+      "id": "demo-p07",
+      "name": "IMG_20260902_203318.jpg",
+      "type": "file",
+      "parentId": "camera",
+      "asset": "photo-07.jpg",
+      "size": 90560,
+      "createdAt": "2026-09-02T14:33:18.000Z",
+      "updatedAt": "2026-09-02T14:33:18.000Z"
+    },
+    {
+      "id": "demo-p09",
+      "name": "IMG_20260815_174230.jpg",
+      "type": "file",
+      "parentId": "camera",
+      "asset": "photo-09.jpg",
+      "size": 172814,
+      "createdAt": "2026-08-15T11:42:30.000Z",
+      "updatedAt": "2026-08-15T11:42:30.000Z"
+    },
+    {
+      "id": "demo-p24",
+      "name": "IMG_20260818_073510.jpg",
+      "type": "file",
+      "parentId": "camera",
+      "asset": "photo-24.jpg",
+      "size": 136157,
+      "createdAt": "2026-08-18T01:35:10.000Z",
+      "updatedAt": "2026-08-18T01:35:10.000Z"
+    },
+    {
+      "id": "demo-p04",
+      "name": "DSC_0042.JPG",
+      "type": "file",
+      "parentId": "old",
+      "asset": "photo-04.jpg",
+      "size": 88576,
+      "createdAt": "2024-11-03T04:20:00.000Z",
+      "updatedAt": "2024-11-03T04:20:00.000Z"
+    },
+    {
+      "id": "demo-p23",
+      "name": "DSC_0188.JPG",
+      "type": "file",
+      "parentId": "old",
+      "asset": "photo-23.jpg",
+      "size": 187942,
+      "createdAt": "2024-11-02T03:15:00.000Z",
+      "updatedAt": "2024-11-02T03:15:00.000Z"
+    },
+    {
+      "id": "demo-p28",
+      "name": "DSC_0102.JPG",
+      "type": "file",
+      "parentId": "old",
+      "asset": "photo-28.jpg",
+      "size": 187472,
+      "createdAt": "2024-11-04T01:40:00.000Z",
+      "updatedAt": "2024-11-04T01:40:00.000Z"
+    },
+    {
+      "id": "demo-p17",
+      "name": "生日那天的光.jpg",
+      "type": "file",
+      "parentId": "family",
+      "asset": "photo-17.jpg",
+      "size": 149454,
+      "createdAt": "2025-12-21T12:30:00.000Z",
+      "updatedAt": "2025-12-21T12:30:00.000Z"
+    },
+    {
+      "id": "demo-p22",
+      "name": "一起拍照的人.jpg",
+      "type": "file",
+      "parentId": "family",
+      "asset": "photo-22.jpg",
+      "size": 181878,
+      "createdAt": "2025-05-20T08:30:00.000Z",
+      "updatedAt": "2025-05-20T08:30:00.000Z"
+    },
+    {
+      "id": "demo-p05",
+      "name": "工作桌面.jpg",
+      "type": "file",
+      "parentId": "work",
+      "asset": "photo-05.jpg",
+      "size": 87696,
+      "createdAt": "2026-06-18T03:30:00.000Z",
+      "updatedAt": "2026-06-18T03:30:00.000Z"
+    },
+    {
+      "id": "demo-p11",
+      "name": "会议笔记.jpg",
+      "type": "file",
+      "parentId": "work",
+      "asset": "photo-11.jpg",
+      "size": 81178,
+      "createdAt": "2026-06-18T09:45:00.000Z",
+      "updatedAt": "2026-06-18T09:45:00.000Z"
+    }
+  ]
+}

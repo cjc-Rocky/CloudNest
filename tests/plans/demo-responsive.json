@@ -1,0 +1,61 @@
+{
+  "steps": [
+    { "action": "wait", "ms": 2400 },
+    {
+      "action": "eval",
+      "label": "reopened-persisted-state",
+      "code": "({ w: innerWidth, h: innerHeight, title: document.querySelector('.page-heading h1')?.textContent, meta: document.querySelector('.page-heading p')?.textContent, tiles: document.querySelectorAll('.tile').length, broken: [...document.querySelectorAll('.tile-image')].filter(i => i.complete && i.naturalWidth === 0).length, fav: [...document.querySelectorAll('.nav-item')].find(b => b.textContent.includes('收藏'))?.innerText.replace(/\\n/g, ' '), sources: [...document.querySelectorAll('.source-item')].map(e => e.innerText.replace(/\\n/g, ' ')) })"
+    },
+    { "action": "resize", "width": 1080, "height": 700 },
+    { "action": "wait", "ms": 1000 },
+    {
+      "action": "eval",
+      "label": "small-window-gallery",
+      "code": "({ w: innerWidth, h: innerHeight, scrollW: document.documentElement.scrollWidth, overflow: document.documentElement.scrollWidth > innerWidth, broken: [...document.querySelectorAll('.tile-image')].filter(i => i.complete && i.naturalWidth === 0).length, header: document.querySelector('.page-heading')?.getBoundingClientRect().toJSON(), actions: document.querySelector('.page-actions')?.getBoundingClientRect().toJSON(), firstTile: document.querySelector('.tile')?.getBoundingClientRect().toJSON() })"
+    },
+    { "action": "shot", "path": "tests/artifacts/demo-e2e/13-gallery-1080.png" },
+    {
+      "action": "eval",
+      "label": "open-picker-small",
+      "code": "(() => { document.querySelector('.folder-button')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 700 },
+    {
+      "action": "eval",
+      "label": "picker-small-bounds",
+      "code": "({ w: innerWidth, modal: document.querySelector('.picker-modal')?.getBoundingClientRect().toJSON(), body: document.querySelector('.picker-body')?.getBoundingClientRect().toJSON(), foot: document.querySelector('.picker-foot')?.getBoundingClientRect().toJSON() })"
+    },
+    { "action": "shot", "path": "tests/artifacts/demo-e2e/14-picker-1080.png" },
+    {
+      "action": "eval",
+      "label": "close-picker",
+      "code": "(() => { document.querySelector('.picker-close')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 350 },
+    {
+      "action": "eval",
+      "label": "select-old-small",
+      "code": "(() => { [...document.querySelectorAll('.source-item')].find(b => b.textContent.includes('旧手机备份'))?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 900 },
+    {
+      "action": "eval",
+      "label": "old-small-state",
+      "code": "({ title: document.querySelector('.page-heading h1')?.textContent, tiles: document.querySelectorAll('.tile').length, overflow: document.documentElement.scrollWidth > innerWidth })"
+    },
+    { "action": "shot", "path": "tests/artifacts/demo-e2e/15-old-source-1080.png" },
+    {
+      "action": "eval",
+      "label": "open-photo-small",
+      "code": "(() => { document.querySelector('.tile-main')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 1400 },
+    {
+      "action": "eval",
+      "label": "viewer-small-bounds",
+      "code": "(() => { const r = (s) => document.querySelector(s)?.getBoundingClientRect().toJSON() ?? null; return { stage: r('.viewer-stage'), image: r('.viewer-image'), prev: r('.viewer-nav-prev'), next: r('.viewer-nav-next'), top: r('.viewer-top'), bottom: r('.viewer-bottom'), loaded: document.querySelector('.viewer-image')?.complete && document.querySelector('.viewer-image')?.naturalWidth > 0 }; })()"
+    },
+    { "action": "shot", "path": "tests/artifacts/demo-e2e/16-lightbox-1080.png" },
+    { "action": "quit" }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "steps": [
+    { "action": "wait", "ms": 4200 },
+    { "action": "eval", "label": "fonts", "code": "document.fonts.ready.then(() => ({ fonts: document.fonts.size, title: document.title, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, text: document.body.innerText.slice(0, 900) }))" },
+    { "action": "shot", "path": "tests/artifacts/login-real.png" },
+    { "action": "wait", "ms": 3200 },
+    { "action": "eval", "label": "after-poll", "code": "({ qr: !!document.querySelector('.qr-frame img'), status: document.querySelector('.qr-status')?.innerText, countdown: document.querySelector('.qr-countdown')?.innerText, body: document.body.innerText.slice(0, 700) })" },
+    { "action": "quit" }
+  ]
+}

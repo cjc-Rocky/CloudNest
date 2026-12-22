@@ -1,0 +1,41 @@
+{
+  "steps": [
+    { "action": "wait", "ms": 2600 },
+    {
+      "action": "eval",
+      "label": "packaged-first-screen",
+      "code": "({ title: document.title, brand: document.querySelector('.titlebar-name')?.textContent, picker: !!document.querySelector('.picker-modal'), rows: [...document.querySelectorAll('.folder-row:not(.folder-row-skeleton) .folder-name')].map(e => e.textContent) })"
+    },
+    { "action": "shot", "path": "tests/artifacts/packaged/01-packaged-picker.png" },
+    {
+      "action": "eval",
+      "label": "packaged-select-phone",
+      "code": "(() => { const row = [...document.querySelectorAll('.folder-row')].find(r => r.querySelector('.folder-name')?.textContent === '手机相册'); row?.querySelector('.folder-check')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 350 },
+    {
+      "action": "eval",
+      "label": "packaged-save",
+      "code": "(() => { document.querySelector('.picker-actions .btn-primary')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 1900 },
+    {
+      "action": "eval",
+      "label": "packaged-gallery",
+      "code": "({ title: document.querySelector('.page-heading h1')?.textContent, meta: document.querySelector('.page-heading p')?.textContent, tiles: document.querySelectorAll('.tile').length, broken: [...document.querySelectorAll('.tile-image')].filter(i => i.complete && i.naturalWidth === 0).length, images: document.querySelectorAll('.tile-image').length })"
+    },
+    { "action": "shot", "path": "tests/artifacts/packaged/02-packaged-gallery.png" },
+    {
+      "action": "eval",
+      "label": "packaged-open-photo",
+      "code": "(() => { document.querySelector('.tile-main')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 1500 },
+    {
+      "action": "eval",
+      "label": "packaged-viewer",
+      "code": "({ viewer: !!document.querySelector('.viewer'), loaded: document.querySelector('.viewer-image')?.complete && document.querySelector('.viewer-image')?.naturalWidth > 0, favicon: !!document.querySelector('link[rel=icon]') })"
+    },
+    { "action": "quit" }
+  ]
+}

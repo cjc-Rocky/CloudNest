@@ -1,0 +1,77 @@
+{
+  "steps": [
+    { "action": "wait", "ms": 2400 },
+    {
+      "action": "eval",
+      "label": "live-picker",
+      "code": "({ rows: [...document.querySelectorAll('.folder-row:not(.folder-row-skeleton) .folder-name')].map(e => e.textContent) })"
+    },
+    {
+      "action": "eval",
+      "label": "select-live-folder",
+      "code": "(() => { const row = [...document.querySelectorAll('.folder-row')].find(r => r.querySelector('.folder-name')?.textContent === 'iOS 实况备份'); row?.querySelector('.folder-check')?.click(); return !!row; })()"
+    },
+    { "action": "wait", "ms": 500 },
+    {
+      "action": "eval",
+      "label": "save-live-folder",
+      "code": "(() => { document.querySelector('.picker-actions .btn-primary')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 5200 },
+    {
+      "action": "eval",
+      "label": "live-gallery",
+      "code": "({ title: document.querySelector('.page-heading h1')?.textContent, meta: document.querySelector('.page-heading p')?.textContent, tiles: document.querySelectorAll('.tile').length, liveBadges: [...document.querySelectorAll('.tile-live-badge')].map(e => e.textContent.trim()), broken: [...document.querySelectorAll('.tile-image')].filter(i => i.complete && i.naturalWidth === 0).length, imageWidths: [...document.querySelectorAll('.tile-image')].map(i => i.naturalWidth), nav: [...document.querySelectorAll('.nav-item')].map(e => e.innerText.replace(/\\n/g, ' ')) })"
+    },
+    { "action": "shot", "path": "tests/artifacts/live-photo/01-live-gallery.png" },
+    {
+      "action": "eval",
+      "label": "open-live-photo",
+      "code": "(() => { document.querySelector('.tile-main')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 1800 },
+    {
+      "action": "eval",
+      "label": "live-viewer-playing",
+      "code": "(() => { const v = document.querySelector('.viewer-live-video'); const img = document.querySelector('.viewer-image'); return { viewer: !!document.querySelector('.viewer'), title: document.querySelector('.viewer-heading-text h2')?.textContent, hasVideo: !!v, src: v?.currentSrc ?? null, poster: v?.poster ?? null, readyState: v?.readyState ?? null, paused: v?.paused ?? null, currentTime: v?.currentTime ?? null, duration: v?.duration ?? null, videoWidth: v?.videoWidth ?? null, errorCode: v?.error?.code ?? null, muted: v?.muted ?? null, status: document.querySelector('.viewer-live-status')?.textContent.trim() ?? null, replay: document.querySelector('.viewer-live-replay')?.textContent.trim() ?? null, hasImage: !!img, imageLoaded: img ? img.complete && img.naturalWidth > 0 : null }; })()"
+    },
+    { "action": "shot", "path": "tests/artifacts/live-photo/02-live-viewer-playing.png" },
+    { "action": "wait", "ms": 5200 },
+    {
+      "action": "eval",
+      "label": "live-viewer-ended",
+      "code": "(() => { const v = document.querySelector('.viewer-live-video'); const img = document.querySelector('.viewer-image'); return { hasVideo: !!v, status: document.querySelector('.viewer-live-status')?.textContent.trim() ?? null, replay: document.querySelector('.viewer-live-replay')?.textContent.trim() ?? null, imageLoaded: img ? img.complete && img.naturalWidth > 0 : null, imageWidth: img?.naturalWidth ?? null, imageHeight: img?.naturalHeight ?? null }; })()"
+    },
+    { "action": "shot", "path": "tests/artifacts/live-photo/03-live-viewer-ended.png" },
+    {
+      "action": "eval",
+      "label": "replay-live-photo",
+      "code": "(() => { document.querySelector('.viewer-live-replay')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 900 },
+    {
+      "action": "eval",
+      "label": "live-viewer-replayed",
+      "code": "(() => { const v = document.querySelector('.viewer-live-video'); return { hasVideo: !!v, paused: v?.paused ?? null, currentTime: v?.currentTime ?? null, readyState: v?.readyState ?? null, errorCode: v?.error?.code ?? null }; })()"
+    },
+    {
+      "action": "eval",
+      "label": "close-live-viewer",
+      "code": "(() => { document.querySelector('.viewer-close')?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 400 },
+    {
+      "action": "eval",
+      "label": "go-photos-filter",
+      "code": "(() => { [...document.querySelectorAll('.nav-item')].find(b => b.textContent.includes('照片'))?.click(); return true; })()"
+    },
+    { "action": "wait", "ms": 600 },
+    {
+      "action": "eval",
+      "label": "photos-filter-live-count",
+      "code": "({ title: document.querySelector('.page-heading h1')?.textContent, meta: document.querySelector('.page-heading p')?.textContent, tiles: document.querySelectorAll('.tile').length, liveBadges: document.querySelectorAll('.tile-live-badge').length, broken: [...document.querySelectorAll('.tile-image')].filter(i => i.complete && i.naturalWidth === 0).length })"
+    },
+    { "action": "shot", "path": "tests/artifacts/live-photo/04-live-in-photos.png" },
+    { "action": "quit" }
+  ]
+}

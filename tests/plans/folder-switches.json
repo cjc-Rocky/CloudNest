@@ -1,0 +1,261 @@
+{
+  "steps": [
+    {
+      "action": "wait",
+      "ms": 2400
+    },
+    {
+      "action": "eval",
+      "label": "fs-select",
+      "code": "(() => { for (const name of ['手机相册','旅行与风景','旧手机备份']) { const row=[...document.querySelectorAll('.folder-row')].find(r=>r.querySelector('.folder-name')?.textContent===name); row?.querySelector('.folder-check')?.click(); } return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 500
+    },
+    {
+      "action": "eval",
+      "label": "fs-save",
+      "code": "(() => { document.querySelector('.picker-actions .btn-primary')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 4800
+    },
+    {
+      "action": "eval",
+      "label": "fs-initial",
+      "code": "({title:document.querySelector('.page-heading h1')?.textContent,meta:document.querySelector('.page-heading p')?.textContent,tiles:document.querySelectorAll('.tile').length,headerButtons:[...document.querySelectorAll('.page-actions > button, .page-actions > div > button')].map(b=>b.innerText.replace(/\\n/g,' ').trim()),folderButton:document.querySelector('.view-sources-button')?.innerText.replace(/\\n/g,' '),folderButtonNextToCalendar:document.querySelector('.calendar-anchor')?.nextElementSibling?.classList.contains('view-sources-anchor')??null,sidebarOldButton:!!document.querySelector('.view-folders-button'),navActive:document.querySelector('.nav-item.is-active')?.innerText.replace(/\\n/g,' ')??null})"
+    },
+    {
+      "action": "eval",
+      "label": "fs-open",
+      "code": "(() => { document.querySelector('.view-sources-button')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 400
+    },
+    {
+      "action": "eval",
+      "label": "fs-open-state",
+      "code": "({open:!!document.querySelector('.view-sources-popover'),role:document.querySelector('.view-sources-popover')?.getAttribute('role'),heading:document.querySelector('.view-sources-head h3')?.innerText.trim(),summary:document.querySelector('.view-sources-head p')?.innerText.trim(),rows:[...document.querySelectorAll('.view-source-row')].map(r=>({name:r.querySelector('strong')?.textContent,count:r.querySelector('small')?.textContent,state:r.querySelector('.view-source-state')?.textContent,checked:r.querySelector('[role=switch]')?.getAttribute('aria-checked')})),button:document.querySelector('.view-sources-button')?.innerText.replace(/\\n/g,' '),expanded:document.querySelector('.view-sources-button')?.getAttribute('aria-expanded')})"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/folder-switches/01-popover-all-on.png"
+    },
+    {
+      "action": "eval",
+      "label": "fs-toggle-old-off",
+      "code": "(() => { document.querySelector('[role=switch][aria-label^=\"旧手机备份\"]')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 500
+    },
+    {
+      "action": "eval",
+      "label": "fs-old-off-state",
+      "code": "({open:!!document.querySelector('.view-sources-popover'),summary:document.querySelector('.view-sources-head p')?.innerText.trim(),oldChecked:document.querySelector('[role=switch][aria-label^=\"旧手机备份\"]')?.getAttribute('aria-checked'),oldState:[...document.querySelectorAll('.view-source-row')].find(r=>r.querySelector('strong')?.textContent==='旧手机备份')?.querySelector('.view-source-state')?.textContent,button:document.querySelector('.view-sources-button')?.innerText.replace(/\\n/g,' '),title:document.querySelector('.page-heading h1')?.textContent,meta:document.querySelector('.page-heading p')?.textContent,tiles:document.querySelectorAll('.tile').length,broken:[...document.querySelectorAll('.tile-image')].filter(i=>i.complete&&i.naturalWidth===0).length,navActive:document.querySelector('.nav-item.is-active')?.innerText.replace(/\\n/g,' ')??null,sourceActive:[...document.querySelectorAll('.source-item.is-active .source-name')].map(e=>e.textContent)})"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/folder-switches/02-popover-old-off.png"
+    },
+    {
+      "action": "eval",
+      "label": "fs-escape",
+      "code": "(() => { window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 300
+    },
+    {
+      "action": "eval",
+      "label": "fs-closed-after-escape",
+      "code": "({open:!!document.querySelector('.view-sources-popover'),expanded:document.querySelector('.view-sources-button')?.getAttribute('aria-expanded'),button:document.querySelector('.view-sources-button')?.innerText.replace(/\\n/g,' '),meta:document.querySelector('.page-heading p')?.textContent,tiles:document.querySelectorAll('.tile').length})"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/folder-switches/03-gallery-old-off.png"
+    },
+    {
+      "action": "eval",
+      "label": "fs-open-again",
+      "code": "(() => { document.querySelector('.view-sources-button')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 300
+    },
+    {
+      "action": "eval",
+      "label": "fs-toggle-phone-off",
+      "code": "(() => { document.querySelector('[role=switch][aria-label^=\"手机相册\"]')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 400
+    },
+    {
+      "action": "eval",
+      "label": "fs-only-travel-state",
+      "code": "({summary:document.querySelector('.view-sources-head p')?.innerText.trim(),checks:[...document.querySelectorAll('.view-source-row')].map(r=>({name:r.querySelector('strong')?.textContent,on:r.querySelector('[role=switch]')?.getAttribute('aria-checked')})),tiles:document.querySelectorAll('.tile').length,meta:document.querySelector('.page-heading p')?.textContent})"
+    },
+    {
+      "action": "eval",
+      "label": "fs-escape-two",
+      "code": "(() => { window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 300
+    },
+    {
+      "action": "eval",
+      "label": "fs-open-calendar",
+      "code": "(() => { document.querySelector('.calendar-button:not(.view-sources-button)')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 400
+    },
+    {
+      "action": "eval",
+      "label": "fs-calendar-follows",
+      "code": "({calendarOpen:!!document.querySelector('.calendar-popover:not(.view-sources-popover)'),calendarTitle:document.querySelector('.calendar-title')?.innerText.replace(/\\n/g,' '),enabledDays:[...document.querySelectorAll('.calendar-day.has-media')].map(e=>e.getAttribute('data-calendar-day')),counts:[...document.querySelectorAll('.calendar-day.has-media')].map(e=>Number(e.querySelector('.calendar-day-count')?.textContent)),sum:[...document.querySelectorAll('.calendar-day.has-media .calendar-day-count')].reduce((n,e)=>n+Number(e.textContent),0),folderPopoverOpen:!!document.querySelector('.view-sources-popover')})"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/folder-switches/04-calendar-follows-toggles.png"
+    },
+    {
+      "action": "eval",
+      "label": "fs-escape-calendar",
+      "code": "(() => { window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 250
+    },
+    {
+      "action": "eval",
+      "label": "fs-open-for-all-off",
+      "code": "(() => { document.querySelector('.view-sources-button')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 300
+    },
+    {
+      "action": "eval",
+      "label": "fs-toggle-travel-off",
+      "code": "(() => { document.querySelector('[role=switch][aria-label^=\"旅行与风景\"]')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 500
+    },
+    {
+      "action": "eval",
+      "label": "fs-all-off-state",
+      "code": "({summary:document.querySelector('.view-sources-head p')?.innerText.trim(),checks:[...document.querySelectorAll('.view-source-row')].map(r=>({name:r.querySelector('strong')?.textContent,on:r.querySelector('[role=switch]')?.getAttribute('aria-checked'),state:r.querySelector('.view-source-state')?.textContent})),button:document.querySelector('.view-sources-button')?.innerText.replace(/\\n/g,' '),title:document.querySelector('.page-heading h1')?.textContent,meta:document.querySelector('.page-heading p')?.textContent,tiles:document.querySelectorAll('.tile').length,emptyHeading:document.querySelector('.empty-state h2')?.textContent,emptyText:document.querySelector('.empty-state p')?.textContent?.replace(/\\s+/g,' ').trim(),actions:[...document.querySelectorAll('.empty-state-actions button')].map(b=>b.textContent.trim())})"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/folder-switches/05-popover-all-off.png"
+    },
+    {
+      "action": "eval",
+      "label": "fs-enable-all",
+      "code": "(() => { [...document.querySelectorAll('.view-sources-foot button')].find(b=>b.textContent.includes('全部开启'))?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 500
+    },
+    {
+      "action": "eval",
+      "label": "fs-all-on-restored",
+      "code": "({summary:document.querySelector('.view-sources-head p')?.innerText.trim(),button:document.querySelector('.view-sources-button')?.innerText.replace(/\\n/g,' '),title:document.querySelector('.page-heading h1')?.textContent,meta:document.querySelector('.page-heading p')?.textContent,tiles:document.querySelectorAll('.tile').length,checks:[...document.querySelectorAll('.view-source-row [role=switch]')].map(e=>e.getAttribute('aria-checked')),allOnButton:!!document.querySelector('.view-sources-foot button'),open:!!document.querySelector('.view-sources-popover')})"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/folder-switches/06-popover-all-on-restored.png"
+    },
+    {
+      "action": "eval",
+      "label": "fs-close-outside",
+      "code": "(() => { document.querySelector('.gallery-scroll')?.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 300
+    },
+    {
+      "action": "eval",
+      "label": "fs-outside-state",
+      "code": "({open:!!document.querySelector('.view-sources-popover'),expanded:document.querySelector('.view-sources-button')?.getAttribute('aria-expanded')})"
+    },
+    {
+      "action": "eval",
+      "label": "fs-sidebar-source-click-auto-enable",
+      "code": "(() => { document.querySelector('.view-sources-button')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 250
+    },
+    {
+      "action": "eval",
+      "label": "fs-old-off-before-sidebar",
+      "code": "(() => { document.querySelector('[role=switch][aria-label^=\"旧手机备份\"]')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 300
+    },
+    {
+      "action": "eval",
+      "label": "fs-close-before-sidebar",
+      "code": "(() => { window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 300
+    },
+    {
+      "action": "eval",
+      "label": "fs-sidebar-click-old",
+      "code": "(() => { const b=[...document.querySelectorAll('.source-item')].find(b=>b.querySelector('.source-name')?.textContent==='旧手机备份'); b?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 700
+    },
+    {
+      "action": "eval",
+      "label": "fs-after-sidebar-click-old",
+      "code": "({title:document.querySelector('.page-heading h1')?.textContent,meta:document.querySelector('.page-heading p')?.textContent,tiles:document.querySelectorAll('.tile').length,button:document.querySelector('.view-sources-button')?.innerText.replace(/\\n/g,' '),navActive:document.querySelector('.nav-item.is-active')?.innerText.replace(/\\n/g,' ')??null,sourceActive:[...document.querySelectorAll('.source-item.is-active .source-name')].map(e=>e.textContent)})"
+    },
+    {
+      "action": "eval",
+      "label": "fs-click-alltime",
+      "code": "(() => { const b=[...document.querySelectorAll('.nav-item')].find(b=>b.innerText.includes('全部时光')); b?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 700
+    },
+    {
+      "action": "eval",
+      "label": "fs-after-alltime",
+      "code": "({title:document.querySelector('.page-heading h1')?.textContent,meta:document.querySelector('.page-heading p')?.textContent,tiles:document.querySelectorAll('.tile').length,navActive:document.querySelector('.nav-item.is-active')?.innerText.replace(/\\n/g,' ')??null})"
+    },
+    {
+      "action": "quit"
+    }
+  ]
+}

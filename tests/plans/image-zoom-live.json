@@ -1,0 +1,131 @@
+{
+  "steps": [
+    {
+      "action": "wait",
+      "ms": 3600
+    },
+    {
+      "action": "eval",
+      "label": "lz-picker-rows",
+      "code": "({rows:[...document.querySelectorAll('.folder-row .folder-name')].map(e=>e.textContent),picker:!!document.querySelector('.picker-modal'),boot:document.body.innerText.slice(0,80)})"
+    },
+    {
+      "action": "eval",
+      "label": "lz-select",
+      "code": "(() => { const row=[...document.querySelectorAll('.folder-row')].find(r=>r.querySelector('.folder-name')?.textContent==='iOS 实况备份'); row?.querySelector('.folder-check')?.click(); return !!row; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 500
+    },
+    {
+      "action": "eval",
+      "label": "lz-after-save-gallery",
+      "code": "({title:document.querySelector('.page-heading h1')?.textContent,meta:document.querySelector('.page-heading p')?.textContent,tiles:document.querySelectorAll('.tile').length,scan:document.querySelector('.scan-banner')?.innerText?.slice(0,80)??null})"
+    },
+    {
+      "action": "eval",
+      "label": "lz-save",
+      "code": "(() => { document.querySelector('.picker-actions .btn-primary')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 5200
+    },
+    {
+      "action": "eval",
+      "label": "lz-open",
+      "code": "(() => { document.querySelector('.tile-main')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 1600
+    },
+    {
+      "action": "eval",
+      "label": "lz-playing-before",
+      "code": "(() => { const v=document.querySelector('.viewer-live-video'); return {hasViewer:!!document.querySelector('.viewer'),hasLiveVideo:!!v,readyState:v?.readyState??null,paused:v?.paused??null,currentTime:v?.currentTime??null,duration:v?.duration??null,hasImage:!!document.querySelector('.viewer-image'),readout:document.querySelector('.viewer-zoom-readout')?.innerText??null,hint:document.querySelector('.viewer-hint')?.innerText.replace(/\\n/g,' ')??null,status:document.querySelector('.viewer-live-status')?.textContent.trim()??null}; })()"
+    },
+    {
+      "action": "eval",
+      "label": "lz-wheel-during-play",
+      "code": "(() => { const stage=document.querySelector('.viewer-stage'); const r=stage.getBoundingClientRect(); const ev=new WheelEvent('wheel',{deltaY:-120,deltaMode:0,clientX:r.left+r.width/2,clientY:r.top+r.height/2,bubbles:true,cancelable:true}); const ret=stage.dispatchEvent(ev); return {defaultPrevented:ev.defaultPrevented,ret}; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 300
+    },
+    {
+      "action": "eval",
+      "label": "lz-playing-after-wheel",
+      "code": "(() => { const v=document.querySelector('.viewer-live-video'); return {hasLiveVideo:!!v,paused:v?.paused??null,currentTime:v?.currentTime??null,readout:document.querySelector('.viewer-zoom-readout')?.innerText??null,hint:document.querySelector('.viewer-hint')?.innerText.replace(/\\n/g,' ')??null,hasImage:!!document.querySelector('.viewer-image')}; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 5200
+    },
+    {
+      "action": "eval",
+      "label": "lz-idle-before",
+      "code": "(() => { const img=document.querySelector('.viewer-image'); return {hasLiveVideo:!!document.querySelector('.viewer-live-video'),imageLoaded:img?.classList.contains('is-loaded')??false,replay:document.querySelector('.viewer-live-replay')?.textContent.trim()??null,readout:document.querySelector('.viewer-zoom-readout')?.innerText??null,hint:document.querySelector('.viewer-hint')?.innerText.replace(/\\n/g,' ')??null,transform:img?.style.transform??null}; })()"
+    },
+    {
+      "action": "eval",
+      "label": "lz-wheel-on-static",
+      "code": "(() => { const stage=document.querySelector('.viewer-stage'); const r=stage.getBoundingClientRect(); const ev=new WheelEvent('wheel',{deltaY:-120,deltaMode:0,clientX:r.left+r.width/2,clientY:r.top+r.height/2,bubbles:true,cancelable:true}); stage.dispatchEvent(ev); return {defaultPrevented:ev.defaultPrevented}; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 300
+    },
+    {
+      "action": "eval",
+      "label": "lz-idle-after-zoom",
+      "code": "(() => { const img=document.querySelector('.viewer-image'); const readout=document.querySelector('.viewer-zoom-readout'); return {hasLiveVideo:!!document.querySelector('.viewer-live-video'),zoom:readout?.getAttribute('data-zoom')??null,text:readout?.innerText.replace(/\\n/g,' ')??null,transform:img?.style.transform??null,hint:document.querySelector('.viewer-hint')?.innerText.replace(/\\n/g,' ')??null}; })()"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/image-zoom/02-live-static-zoomed.png"
+    },
+    {
+      "action": "eval",
+      "label": "lz-replay",
+      "code": "(() => { document.querySelector('.viewer-live-replay')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 900
+    },
+    {
+      "action": "eval",
+      "label": "lz-replay-playing",
+      "code": "(() => { const v=document.querySelector('.viewer-live-video'); return {hasLiveVideo:!!v,paused:v?.paused??null,currentTime:v?.currentTime??null,readyState:v?.readyState??null,readout:document.querySelector('.viewer-zoom-readout')?.innerText??null,hasImage:!!document.querySelector('.viewer-image'),hint:document.querySelector('.viewer-hint')?.innerText.replace(/\\n/g,' ')??null}; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 5800
+    },
+    {
+      "action": "eval",
+      "label": "lz-replay-ended",
+      "code": "(() => { const img=document.querySelector('.viewer-image'); return {hasLiveVideo:!!document.querySelector('.viewer-live-video'),imageLoaded:img?.classList.contains('is-loaded')??false,replay:document.querySelector('.viewer-live-replay')?.textContent.trim()??null,readout:document.querySelector('.viewer-zoom-readout')?.innerText??null,transform:img?.style.transform??null,hint:document.querySelector('.viewer-hint')?.innerText.replace(/\\n/g,' ')??null}; })()"
+    },
+    {
+      "action": "eval",
+      "label": "lz-wheel-after-replay",
+      "code": "(() => { const stage=document.querySelector('.viewer-stage'); const r=stage.getBoundingClientRect(); stage.dispatchEvent(new WheelEvent('wheel',{deltaY:120,deltaMode:0,clientX:r.left+r.width/2,clientY:r.top+r.height/2,bubbles:true,cancelable:true})); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 300
+    },
+    {
+      "action": "eval",
+      "label": "lz-after-replay-zoomout",
+      "code": "(() => { const img=document.querySelector('.viewer-image'); const readout=document.querySelector('.viewer-zoom-readout'); return {zoom:readout?.getAttribute('data-zoom')??null,text:readout?.innerText.replace(/\\n/g,' ')??null,transform:img?.style.transform??null}; })()"
+    },
+    {
+      "action": "quit"
+    }
+  ]
+}

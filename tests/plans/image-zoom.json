@@ -1,0 +1,149 @@
+{
+  "steps": [
+    {
+      "action": "wait",
+      "ms": 2400
+    },
+    {
+      "action": "eval",
+      "label": "zoom-select",
+      "code": "(() => { for (const name of ['手机相册','旅行与风景','旧手机备份']) { const row=[...document.querySelectorAll('.folder-row')].find(r=>r.querySelector('.folder-name')?.textContent===name); row?.querySelector('.folder-check')?.click(); } return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 500
+    },
+    {
+      "action": "eval",
+      "label": "zoom-save",
+      "code": "(() => { document.querySelector('.picker-actions .btn-primary')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 4800
+    },
+    {
+      "action": "eval",
+      "label": "zoom-open-photo",
+      "code": "(() => { document.querySelector('.tile-main[aria-label^=\"打开照片\"]')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 1600
+    },
+    {
+      "action": "eval",
+      "label": "zoom-before",
+      "code": "(() => { const img=document.querySelector('.viewer-image'); return {viewer:!!document.querySelector('.viewer'),hasImage:!!img,loaded:img?.classList.contains('is-loaded')??false,naturalWidth:img?.naturalWidth??0,naturalHeight:img?.naturalHeight??0,transform:img?.style.transform??null,readout:document.querySelector('.viewer-zoom-readout')?.innerText.replace(/\\n/g,' ')??null,hint:document.querySelector('.viewer-hint')?.innerText.replace(/\\n/g,' ')??null,hasVideo:!!document.querySelector('video.viewer-video')}; })()"
+    },
+    {
+      "action": "eval",
+      "label": "zoom-wheel-up-1",
+      "code": "(() => { const stage=document.querySelector('.viewer-stage'); const img=document.querySelector('.viewer-image'); const r=img.getBoundingClientRect(); const ev=new WheelEvent('wheel',{deltaY:-120,deltaMode:0,clientX:r.left+r.width*0.65,clientY:r.top+r.height*0.4,bubbles:true,cancelable:true}); const ret=stage.dispatchEvent(ev); return {defaultPrevented:ev.defaultPrevented,ret}; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 300
+    },
+    {
+      "action": "eval",
+      "label": "zoom-after-up-1",
+      "code": "(() => { const img=document.querySelector('.viewer-image'); const readout=document.querySelector('.viewer-zoom-readout'); return {zoom:readout?.getAttribute('data-zoom')??null,text:readout?.innerText.replace(/\\n/g,' ')??null,transform:img?.style.transform??null,imageClass:img?.className??null,hint:document.querySelector('.viewer-hint')?.innerText.replace(/\\n/g,' ')??null}; })()"
+    },
+    {
+      "action": "eval",
+      "label": "zoom-wheel-up-more",
+      "code": "(() => { const stage=document.querySelector('.viewer-stage'); const img=document.querySelector('.viewer-image'); const r=img.getBoundingClientRect(); for(let i=0;i<4;i++){ stage.dispatchEvent(new WheelEvent('wheel',{deltaY:-120,deltaMode:0,clientX:r.left+r.width*0.5,clientY:r.top+r.height*0.5,bubbles:true,cancelable:true})); } return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 300
+    },
+    {
+      "action": "eval",
+      "label": "zoom-after-up-5",
+      "code": "(() => { const img=document.querySelector('.viewer-image'); const readout=document.querySelector('.viewer-zoom-readout'); return {zoom:readout?.getAttribute('data-zoom')??null,text:readout?.innerText.replace(/\\n/g,' ')??null,transform:img?.style.transform??null}; })()"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/image-zoom/01-zoomed-photo.png"
+    },
+    {
+      "action": "eval",
+      "label": "zoom-wheel-down-many",
+      "code": "(() => { const stage=document.querySelector('.viewer-stage'); const img=document.querySelector('.viewer-image'); const r=img.getBoundingClientRect(); for(let i=0;i<15;i++){ stage.dispatchEvent(new WheelEvent('wheel',{deltaY:120,deltaMode:0,clientX:r.left+r.width*0.5,clientY:r.top+r.height*0.5,bubbles:true,cancelable:true})); } return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 300
+    },
+    {
+      "action": "eval",
+      "label": "zoom-after-down",
+      "code": "(() => { const img=document.querySelector('.viewer-image'); const readout=document.querySelector('.viewer-zoom-readout'); return {zoom:readout?.getAttribute('data-zoom')??null,text:readout?.innerText.replace(/\\n/g,' ')??null,transform:img?.style.transform??null}; })()"
+    },
+    {
+      "action": "eval",
+      "label": "zoom-reset",
+      "code": "(() => { document.querySelector('.viewer-zoom-reset')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 300
+    },
+    {
+      "action": "eval",
+      "label": "zoom-after-reset",
+      "code": "(() => { const img=document.querySelector('.viewer-image'); return {readout:document.querySelector('.viewer-zoom-readout')?.innerText.replace(/\\n/g,' ')??null,transform:img?.style.transform??null,imageClass:img?.className??null}; })()"
+    },
+    {
+      "action": "eval",
+      "label": "zoom-close-photo",
+      "code": "(() => { document.querySelector('.viewer-close')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 500
+    },
+    {
+      "action": "eval",
+      "label": "zoom-nav-video",
+      "code": "(() => { [...document.querySelectorAll('.nav-item')].find(b=>b.innerText.includes('视频'))?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 700
+    },
+    {
+      "action": "eval",
+      "label": "zoom-open-video",
+      "code": "(() => { document.querySelector('.tile-main')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 1600
+    },
+    {
+      "action": "eval",
+      "label": "zoom-video-before",
+      "code": "(() => { const v=document.querySelector('video.viewer-video'); return {hasViewer:!!document.querySelector('.viewer'),hasVideo:!!v,readyState:v?.readyState??null,transform:v?.style.transform??'',readout:document.querySelector('.viewer-zoom-readout')?.innerText??null,hint:document.querySelector('.viewer-hint')?.innerText.replace(/\\n/g,' ')??null}; })()"
+    },
+    {
+      "action": "eval",
+      "label": "zoom-wheel-on-video",
+      "code": "(() => { const stage=document.querySelector('.viewer-stage'); const v=document.querySelector('video.viewer-video'); const r=stage.getBoundingClientRect(); const ev=new WheelEvent('wheel',{deltaY:-120,deltaMode:0,clientX:r.left+r.width/2,clientY:r.top+r.height/2,bubbles:true,cancelable:true}); const ret=stage.dispatchEvent(ev); return {defaultPrevented:ev.defaultPrevented,ret}; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 300
+    },
+    {
+      "action": "eval",
+      "label": "zoom-video-after",
+      "code": "(() => { const v=document.querySelector('video.viewer-video'); return {hasVideo:!!v,transform:v?.style.transform??'',readout:!!document.querySelector('.viewer-zoom-readout'),defaultPreventedHint:document.querySelector('.viewer-hint')?.includes?.('滚轮')??false}; })()"
+    },
+    {
+      "action": "quit"
+    }
+  ]
+}

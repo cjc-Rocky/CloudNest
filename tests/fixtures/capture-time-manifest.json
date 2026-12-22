@@ -1,0 +1,52 @@
+{
+  "entries": [
+    {
+      "id": "time-test",
+      "name": "拍摄时间测试",
+      "type": "folder",
+      "parentId": "/"
+    },
+    {
+      "id": "shot-b",
+      "name": "IMG_8736.PNG",
+      "type": "file",
+      "parentId": "time-test",
+      "asset": "photo-03.jpg",
+      "size": 154564,
+      "createdAt": "2026-11-01T08:00:00.000+08:00",
+      "updatedAt": "2026-11-01T08:00:00.000+08:00",
+      "takenAt": "2025-02-03T14:05:00.000+08:00"
+    },
+    {
+      "id": "shot-a",
+      "name": "IMG_8735.HEIC",
+      "type": "file",
+      "parentId": "time-test",
+      "asset": "photo-02.jpg",
+      "size": 111419,
+      "createdAt": "2026-11-01T08:00:00.000+08:00",
+      "updatedAt": "2026-11-01T08:00:00.000+08:00",
+      "takenAt": "2024-06-15T09:30:00.000+08:00"
+    },
+    {
+      "id": "shot-c",
+      "name": "DSC_0042.JPG",
+      "type": "file",
+      "parentId": "time-test",
+      "asset": "photo-04.jpg",
+      "size": 88576,
+      "createdAt": "2024-11-03T10:20:00.000+08:00",
+      "updatedAt": "2024-11-03T10:20:00.000+08:00"
+    },
+    {
+      "id": "shot-d",
+      "name": "IMG_20231231_235900.jpg",
+      "type": "file",
+      "parentId": "time-test",
+      "asset": "photo-05.jpg",
+      "size": 87696,
+      "createdAt": "2026-11-01T08:00:00.000+08:00",
+      "updatedAt": "2026-11-01T08:00:00.000+08:00"
+    }
+  ]
+}
