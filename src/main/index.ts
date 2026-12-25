@@ -4,6 +4,7 @@ import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import QRCode from 'qrcode';
 import type {
+  AccountsState,
   AuthStatus,
   DownloadEvent,
   FolderEntry,
@@ -14,11 +15,12 @@ import type {
   SourceDraft,
 } from '../shared/types';
 import { IPC } from '../shared/ipc';
-import { AuthManager } from './cloud/auth-manager';
+import { AuthManager, type PreparedAccount } from './cloud/auth-manager';
 import { CloudClient } from './cloud/cloud-client';
 import { DemoCloudClient } from './cloud/demo-client';
 import { CloudError } from './cloud/errors';
 import { createQrSession, type QrSession } from './cloud/protocol';
+import { checkWindowsHelloAvailability, verifyWindowsHello } from './cloud/windows-hello';
 import { LibraryManager } from './library-manager';
 import { MediaService, registerMediaScheme } from './media-service';
 import { runE2E } from './e2e-hook';
@@ -68,6 +70,11 @@ let gateway: CloudClient | DemoCloudClient;
 let library: LibraryManager;
 let media: MediaService;
 let qrSession: QrSession | null = null;
+let qrGeneration = 0;
+let qrPurpose: 'login' | 'add' = 'login';
+let pendingAddedCredential: PreparedAccount | null = null;
+let windowsHelloAvailableCache = false;
+let windowsHelloCheckedAt = 0;
 
 function ok<T>(value: T): IpcResult<T> {
   return { ok: true, value };
@@ -84,11 +91,131 @@ function send(channel: string, payload: unknown): void {
 }
 
 function disposeQr(): void {
+  qrGeneration += 1;
   qrSession?.dispose();
   qrSession = null;
 }
 
+async function refreshWindowsHelloAvailability(force = false): Promise<boolean> {
+  if (force || Date.now() - windowsHelloCheckedAt > 30_000) {
+    windowsHelloAvailableCache = await checkWindowsHelloAvailability();
+    windowsHelloCheckedAt = Date.now();
+  }
+  return windowsHelloAvailableCache;
+}
+
+async function getAccountsState(forceHello = false): Promise<AccountsState> {
+  const windowsHelloAvailable = await refreshWindowsHelloAvailability(forceHello);
+  return { ...auth.getAccountsOverview(), windowsHelloAvailable };
+}
+
+function sendAccountsState(): void {
+  void getAccountsState()
+    .then((state) => send(IPC.accountsChanged, state))
+    .catch(() => undefined);
+}
+
+async function startQrSession(purpose: 'login' | 'add'): Promise<IpcResult<QrStart>> {
+  disposeQr();
+  const generation = qrGeneration;
+  try {
+    qrPurpose = purpose;
+    if (purpose === 'login') pendingAddedCredential = null;
+    const session = await createQrSession();
+    if (generation !== qrGeneration) {
+      session.dispose();
+      return fail(new Error('二维码生成已取消'), '二维码生成已取消');
+    }
+    const qrDataUrl = await QRCode.toDataURL(session.content, {
+      errorCorrectionLevel: 'M',
+      margin: 2,
+      width: 560,
+      color: { dark: '#153B32', light: '#FFFFFF' },
+    });
+    if (generation !== qrGeneration) {
+      session.dispose();
+      return fail(new Error('二维码生成已取消'), '二维码生成已取消');
+    }
+    qrSession = session;
+    return ok({ qrDataUrl, expiresAt: session.expiresAt });
+  } catch (error) {
+    if (generation !== qrGeneration) {
+      // A newer session superseded this failed attempt; do not touch its purpose.
+      return fail(error, '暂时无法生成登录二维码，请稍后重试');
+    }
+    qrPurpose = 'login';
+    return fail(error, '暂时无法生成登录二维码，请稍后重试');
+  }
+}
+
+async function pollQrSession(purpose: 'login' | 'add'): Promise<IpcResult<QrPoll>> {
+  const session = qrSession;
+  if (!session || qrPurpose !== purpose) return ok({ state: 'none', message: '请先生成二维码' });
+  const ownerEpoch = auth.getSessionEpoch();
+  const stillCurrent = () => qrSession === session && qrPurpose === purpose;
+  try {
+    const result = await session.poll();
+    if (!stillCurrent()) return ok({ state: 'none', message: '扫码已取消' });
+    if (purpose === 'add' && auth.getSessionEpoch() !== ownerEpoch) {
+      disposeQr();
+      qrPurpose = 'login';
+      return ok({ state: 'error', message: '账号已切换，请重新开始添加账号' });
+    }
+    if (result.state === 'done' && result.credential) {
+      disposeQr();
+      if (purpose === 'add') {
+        try {
+          pendingAddedCredential = auth.prepareAddCredential(result.credential.authorization, result.credential.userDomainId);
+          qrPurpose = 'login';
+          return ok({ state: 'done', message: '登录成功，请为这个账号设置解锁密码' });
+        } catch (error) {
+          pendingAddedCredential = null;
+          qrPurpose = 'login';
+          return ok({ state: 'error', message: error instanceof Error && error.message ? error.message : '无法添加这个账号' });
+        }
+      }
+      qrPurpose = 'login';
+      await auth.acceptCredential(result.credential.authorization, result.credential.userDomainId, false);
+      await finishLogin();
+      return ok({ state: 'done', message: '登录成功' });
+    }
+    if (result.state === 'expired' || result.state === 'cancelled' || result.state === 'error') {
+      disposeQr();
+      qrPurpose = 'login';
+    }
+    return ok({ state: result.state, message: result.message });
+  } catch (error) {
+    if (!stillCurrent()) return ok({ state: 'none', message: '扫码已取消' });
+    if (error instanceof CloudError && error.authExpired) {
+      disposeQr();
+      qrPurpose = 'login';
+      return fail(error);
+    }
+    // Network blips are reported as a temporary waiting state by the protocol layer.
+    return fail(error, '扫码状态查询失败，请稍后重试');
+  }
+}
+
+async function activateCurrentAccount(): Promise<void> {
+  disposeQr();
+  qrPurpose = 'login';
+  pendingAddedCredential = null;
+  if (gateway instanceof CloudClient) gateway.resetHost();
+  const clearCache = session.defaultSession.clearCache().catch(() => undefined);
+  try {
+    // Start synchronously so the previous account's library snapshot is
+    // invalidated before any auth/account event is published.
+    await library.loadForAccount();
+  } finally {
+    await clearCache;
+    auth.notifyChange();
+    sendAccountsState();
+  }
+  if (auth.getStatus().authenticated) void bootSession();
+}
+
 async function finishLogin(): Promise<void> {
+  const epoch = auth.getSessionEpoch();
   let quota = null;
   try {
     await gateway.resolveHost();
@@ -97,68 +224,41 @@ async function finishLogin(): Promise<void> {
     if (error instanceof CloudError && error.authExpired) throw error;
     // Offline startup still works with the cached index.
   }
+  if (auth.getSessionEpoch() !== epoch) return;
+  await session.defaultSession.clearCache().catch(() => undefined);
+  if (auth.getSessionEpoch() !== epoch) return;
   await library.loadForAccount();
+  if (auth.getSessionEpoch() !== epoch) return;
   await auth.setQuota(quota);
+  if (auth.getSessionEpoch() !== epoch) return;
   if (library.getSnapshot().sources.length > 0) void library.refresh();
 }
 
 async function bootSession(): Promise<void> {
   if (!auth.getStatus().authenticated) return;
+  const epoch = auth.getSessionEpoch();
   try {
     await gateway.resolveHost();
     const quota = await gateway.getQuota();
+    if (auth.getSessionEpoch() !== epoch) return;
     if (quota) await auth.setQuota(quota);
   } catch {
     // AuthManager emits an auth change if the session turns out to be invalid.
   }
+  if (auth.getSessionEpoch() !== epoch) return;
   const snapshot = library.getSnapshot();
   if (snapshot.sources.length > 0 && auth.getStatus().authenticated) void library.refresh();
 }
 
 function registerIpc(): void {
   ipcMain.handle(IPC.authGetState, (): AuthStatus => auth.getStatus());
-  ipcMain.handle(IPC.authStartQr, async (): Promise<IpcResult<QrStart>> => {
-    try {
-      disposeQr();
-      const session = await createQrSession();
-      const qrDataUrl = await QRCode.toDataURL(session.content, {
-        errorCorrectionLevel: 'M',
-        margin: 2,
-        width: 560,
-        color: { dark: '#153B32', light: '#FFFFFF' },
-      });
-      qrSession = session;
-      return ok({ qrDataUrl, expiresAt: session.expiresAt });
-    } catch (error) {
-      return fail(error, '暂时无法生成登录二维码，请稍后重试');
-    }
-  });
-  ipcMain.handle(IPC.authPollQr, async (): Promise<IpcResult<QrPoll>> => {
-    const session = qrSession;
-    if (!session) return ok({ state: 'none', message: '请先生成二维码' });
-    try {
-      const result = await session.poll();
-      if (result.state === 'done' && result.credential) {
-        disposeQr();
-        await auth.acceptCredential(result.credential.authorization, result.credential.userDomainId, false);
-        await finishLogin();
-        return ok({ state: 'done', message: '登录成功' });
-      }
-      if (result.state === 'expired' || result.state === 'cancelled' || result.state === 'error') {
-        disposeQr();
-      }
-      return ok({ state: result.state, message: result.message });
-    } catch (error) {
-      if (error instanceof CloudError && error.authExpired) {
-        disposeQr();
-        return fail(error);
-      }
-      // Network blips are reported as a temporary waiting state by the protocol layer.
-      return fail(error, '扫码状态查询失败，请稍后重试');
-    }
-  });
+  ipcMain.handle(IPC.authStartQr, (): Promise<IpcResult<QrStart>> => startQrSession('login'));
+  ipcMain.handle(IPC.authPollQr, (): Promise<IpcResult<QrPoll>> => pollQrSession('login'));
   ipcMain.handle(IPC.authCancelQr, (): void => {
-    disposeQr();
+    if (qrPurpose === 'login') {
+      disposeQr();
+      pendingAddedCredential = null;
+    }
   });
   ipcMain.handle(IPC.authLoginWithToken, async (_event, token: unknown): Promise<IpcResult<AuthStatus>> => {
     try {
@@ -182,10 +282,147 @@ function registerIpc(): void {
   });
   ipcMain.handle(IPC.authLogout, async (): Promise<void> => {
     disposeQr();
-    const previousHash = auth.getAccountHash();
-    await library.clearAccountData(previousHash);
+    qrPurpose = 'login';
+    pendingAddedCredential = null;
+    const hashes = auth.getAccountHashes();
+    if (hashes.length === 0) hashes.push(auth.getAccountHash());
+    for (const hash of hashes) {
+      if (hash) await library.clearAccountData(hash);
+    }
     await auth.logout();
     if (gateway instanceof CloudClient) gateway.resetHost();
+    await session.defaultSession.clearCache().catch(() => undefined);
+    sendAccountsState();
+  });
+  ipcMain.handle(IPC.accountsGetState, async (): Promise<IpcResult<AccountsState>> => {
+    try {
+      return ok(await getAccountsState());
+    } catch (error) {
+      return fail(error, '读取账号列表失败');
+    }
+  });
+  ipcMain.handle(IPC.accountsSetPassword, async (_event, password: unknown): Promise<IpcResult<AccountsState>> => {
+    try {
+      if (typeof password !== 'string' || password.length > 1024) return fail(new Error('解锁密码格式不正确'));
+      await auth.setActivePassword(password);
+      return ok(await getAccountsState());
+    } catch (error) {
+      return fail(error, '解锁密码没有保存成功');
+    }
+  });
+  ipcMain.handle(
+    IPC.accountsSwitch,
+    async (_event, id: unknown, password: unknown): Promise<IpcResult<AccountsState>> => {
+      try {
+        if (typeof id !== 'string' || id.length > 128) return fail(new Error('账号标识不正确'));
+        if (password !== undefined && (typeof password !== 'string' || password.length > 1024)) {
+          return fail(new Error('解锁密码格式不正确'));
+        }
+        await auth.switchAccount(id, { password: typeof password === 'string' ? password : undefined }, false);
+        await activateCurrentAccount();
+        return ok(await getAccountsState());
+      } catch (error) {
+        return fail(error, '切换账号失败');
+      }
+    },
+  );
+  ipcMain.handle(IPC.accountsSwitchHello, async (_event, id: unknown): Promise<IpcResult<AccountsState>> => {
+    try {
+      if (typeof id !== 'string' || id.length > 128) return fail(new Error('账号标识不正确'));
+      const target = auth.getAccountsOverview().accounts.find((entry) => entry.id === id);
+      if (!target) return fail(new Error('找不到这个账号，可能已经被移除'));
+      if (auth.getStatus().authenticated) auth.assertCanSwitchAway();
+      const available = await refreshWindowsHelloAvailability(true);
+      if (!available) return fail(new Error('Windows Hello 在此设备上不可用，请使用解锁密码'));
+      const verification = await verifyWindowsHello('云巢：验证身份以重新启用账号');
+      if (verification.state === 'cancelled') return fail(new Error('Windows Hello 验证已取消'));
+      if (verification.state === 'unavailable') {
+        windowsHelloAvailableCache = false;
+        windowsHelloCheckedAt = Date.now();
+        sendAccountsState();
+        return fail(new Error('Windows Hello 在此设备上不可用，请使用解锁密码'));
+      }
+      if (verification.state !== 'verified') return fail(new Error('Windows Hello 验证没有完成，请重试或使用解锁密码'));
+      await auth.switchAccount(id, { helloVerified: true }, false);
+      await activateCurrentAccount();
+      return ok(await getAccountsState());
+    } catch (error) {
+      return fail(error, '切换账号失败');
+    }
+  });
+  ipcMain.handle(IPC.accountsLogout, async (_event, id: unknown): Promise<IpcResult<AccountsState>> => {
+    try {
+      if (typeof id !== 'string' || id.length > 128) return fail(new Error('账号标识不正确'));
+      const target = auth.getAccountsOverview().accounts.find((entry) => entry.id === id);
+      if (!target) return fail(new Error('找不到这个账号，可能已经被移除'));
+      disposeQr();
+      qrPurpose = 'login';
+      pendingAddedCredential = null;
+      if (target.isActive) {
+        await library.clearAccountData(id);
+        await auth.logoutAccount(id, false);
+        if (gateway instanceof CloudClient) gateway.resetHost();
+      } else {
+        await auth.logoutAccount(id, false);
+        await library.clearInactiveAccountData(id);
+      }
+      await session.defaultSession.clearCache().catch(() => undefined);
+      const state = await getAccountsState();
+      // Update the saved-account list before authChanged so the renderer already
+      // shows only the remaining accounts when it switches to the unlock screen.
+      send(IPC.accountsChanged, state);
+      auth.notifyChange();
+      return ok(state);
+    } catch (error) {
+      return fail(error, '退出账号失败');
+    }
+  });
+  ipcMain.handle(IPC.accountsStartAddQr, async (): Promise<IpcResult<QrStart>> => {
+    try {
+      if (!auth.getStatus().authenticated) return fail(new Error('请先登录当前账号'));
+      if (!auth.hasActivePassword()) return fail(new Error('请先为当前账号设置解锁密码，再添加新账号'));
+      pendingAddedCredential = null;
+      return await startQrSession('add');
+    } catch (error) {
+      return fail(error, '暂时无法生成登录二维码，请稍后重试');
+    }
+  });
+  ipcMain.handle(IPC.accountsPollAddQr, (): Promise<IpcResult<QrPoll>> => pollQrSession('add'));
+  ipcMain.handle(IPC.accountsCancelAdd, (): void => {
+    disposeQr();
+    pendingAddedCredential = null;
+    qrPurpose = 'login';
+  });
+  ipcMain.handle(
+    IPC.accountsAddWithToken,
+    async (_event, token: unknown): Promise<IpcResult<{ accountMasked: string }>> => {
+      try {
+        disposeQr();
+        qrPurpose = 'login';
+        pendingAddedCredential = null;
+        if (typeof token !== 'string' || token.length > 65_536) return fail(new Error('授权凭据过长或格式不正确'));
+        const text = token.trim();
+        if (!text) return fail(new Error('请粘贴授权凭据'));
+        const normalized = text.replace(/^Basic\s+/i, '').replace(/\s+/g, '');
+        pendingAddedCredential = auth.prepareAddCredential(normalized, '');
+        return ok({ accountMasked: pendingAddedCredential.accountMasked });
+      } catch (error) {
+        pendingAddedCredential = null;
+        return fail(error, '授权凭据无效');
+      }
+    },
+  );
+  ipcMain.handle(IPC.accountsCompleteAdd, async (_event, password: unknown): Promise<IpcResult<AccountsState>> => {
+    try {
+      const prepared = pendingAddedCredential;
+      if (!prepared) return fail(new Error('请先验证要添加的账号'));
+      if (typeof password !== 'string' || password.length > 1024) return fail(new Error('解锁密码格式不正确'));
+      await auth.addAccountFromCredential(prepared, password, false);
+      await activateCurrentAccount();
+      return ok(await getAccountsState());
+    } catch (error) {
+      return fail(error, '添加账号失败');
+    }
   });
   ipcMain.handle(IPC.cloudListFolders, async (_event, parentId: unknown): Promise<IpcResult<FolderEntry[]>> => {
     try {
@@ -347,6 +584,8 @@ if (!gotLock) {
 
   app.whenReady().then(async () => {
     debugLog('app ready');
+    // Remove media cached by an older build before any account screen is shown.
+    await session.defaultSession.clearCache().catch(() => undefined);
     Menu.setApplicationMenu(null);
     // The renderer needs no browser permissions: no camera, microphone, clipboard reads,
     // notifications, geolocation, HID or serial access.
@@ -365,6 +604,9 @@ if (!gotLock) {
         if (payload === lastAuthPayload) return;
         lastAuthPayload = payload;
         send(IPC.authChanged, status);
+      },
+      onAccountsChanged: () => {
+        sendAccountsState();
       },
     });
     if (demoMode) {
@@ -389,6 +631,9 @@ if (!gotLock) {
       onDownload: (event: DownloadEvent) => send(IPC.mediaDownloadEvent, event),
     });
     auth.init();
+    void refreshWindowsHelloAvailability()
+      .then(() => sendAccountsState())
+      .catch(() => undefined);
     lastAuthPayload = JSON.stringify(auth.getStatus());
     await library.loadForAccount();
     registerIpc();
@@ -410,6 +655,7 @@ if (!gotLock) {
           sourceCount: library.getSnapshot().sources.length,
           lastScanAt: library.getSnapshot().lastScanAt,
         }),
+        seedDemoSecondAccount: () => auth.seedDemoSecondAccountForTests('654321'),
       });
     }
     if (auth.getStatus().authenticated) void bootSession();

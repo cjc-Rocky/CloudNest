@@ -9,7 +9,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path';
 
 interface PlanStep {
-  action: 'wait' | 'eval' | 'shot' | 'resize' | 'state' | 'close-window' | 'tray-click' | 'quit';
+  action: 'wait' | 'eval' | 'shot' | 'resize' | 'state' | 'close-window' | 'tray-click' | 'seed-demo-account' | 'quit';
   ms?: number;
   code?: string;
   path?: string;
@@ -27,6 +27,7 @@ export interface E2EHooks {
   closeWindow?: () => void;
   clickTray?: () => void;
   getShellState?: () => unknown;
+  seedDemoSecondAccount?: () => void;
 }
 
 function sleep(ms: number): Promise<void> {
@@ -102,6 +103,10 @@ export async function runE2E(win: BrowserWindow, planPath: string, hooks: E2EHoo
         hooks.clickTray?.();
         await sleep(500);
         log({ type: 'tray-click', label: step.label });
+      } else if (step.action === 'seed-demo-account') {
+        hooks.seedDemoSecondAccount?.();
+        await sleep(400);
+        log({ type: 'seed-demo-account', label: step.label });
       } else if (step.action === 'quit') {
         break;
       }

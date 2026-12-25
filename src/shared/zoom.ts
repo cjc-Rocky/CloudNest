@@ -71,3 +71,27 @@ export function zoomAroundPoint(
     viewportHeight,
   );
 }
+
+/**
+ * Pan from the state captured at pointer-down plus the total pointer displacement.
+ * Using the pointer-down state (not the latest transformed state) keeps dragging
+ * exactly 1:1 with screen pixels; re-adding the displacement to a moving origin
+ * would make the image accelerate ahead of the cursor.
+ */
+export function panFromDrag(
+  dragStart: ImageZoomState,
+  deltaX: number,
+  deltaY: number,
+  imageWidth: number,
+  imageHeight: number,
+  viewportWidth: number,
+  viewportHeight: number,
+): ImageZoomState {
+  return clampZoomPan(
+    { scale: dragStart.scale, x: dragStart.x + deltaX, y: dragStart.y + deltaY },
+    imageWidth,
+    imageHeight,
+    viewportWidth,
+    viewportHeight,
+  );
+}

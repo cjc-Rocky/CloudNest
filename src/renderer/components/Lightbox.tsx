@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import type { MediaItem, SourceFolder } from '../../shared/types';
 import { formatBytes, formatFullDate, isLivePhoto, isNativelyDisplayableImage, resolveTimelineTime } from '../../shared/media';
-import { clampZoomPan, IDENTITY_ZOOM, wheelZoomFactor, zoomAroundPoint, type ImageZoomState } from '../../shared/zoom';
+import { IDENTITY_ZOOM, panFromDrag, wheelZoomFactor, zoomAroundPoint, type ImageZoomState } from '../../shared/zoom';
 import type { ToastKind } from '../types';
 
 interface LightboxProps {
@@ -163,7 +163,12 @@ function ViewerContent({
   const handlePanStart = (event: ReactPointerEvent<HTMLImageElement>) => {
     if (!zoomAllowed || event.button !== 0 || zoomRef.current.scale <= 1) return;
     event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Pointer capture is a convenience; panning still works without it (and
+      // with synthetic pointer events that are not active native pointers).
+    }
     dragRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -178,15 +183,11 @@ function ViewerContent({
     const stage = stageRef.current;
     const image = imageRef.current;
     if (!drag || drag.pointerId !== event.pointerId || !stage || !image) return;
-    const current = zoomRef.current;
-    if (current.scale <= 1) return;
     applyZoom(
-      clampZoomPan(
-        {
-          scale: current.scale,
-          x: current.x + event.clientX - drag.startX,
-          y: current.y + event.clientY - drag.startY,
-        },
+      panFromDrag(
+        drag.state,
+        event.clientX - drag.startX,
+        event.clientY - drag.startY,
         image.offsetWidth,
         image.offsetHeight,
         stage.clientWidth,
@@ -200,7 +201,11 @@ function ViewerContent({
     dragRef.current = null;
     setDragging(false);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
+      try {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      } catch {
+        // Synthetic pointer events may not have an active capture.
+      }
     }
   };
 

@@ -115,7 +115,25 @@ export class MediaService {
   private textResponse(text: string, status = 404): Response {
     return new Response(text, {
       status,
-      headers: { 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff' },
+      headers: {
+        'content-type': 'text/plain; charset=utf-8',
+        'x-content-type-options': 'nosniff',
+        'cache-control': 'no-store',
+      },
+    });
+  }
+
+  /** Never let Chromium persist a prior account's media in its HTTP cache. */
+  private noStore(response: Response): Response {
+    const headers = new Headers(response.headers);
+    headers.set('cache-control', 'no-store');
+    headers.delete('etag');
+    headers.delete('last-modified');
+    headers.delete('expires');
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
     });
   }
 
@@ -296,7 +314,7 @@ export class MediaService {
       return new Response(Uint8Array.from(data), {
         headers: {
           'content-type': meta.stillMime,
-          'cache-control': 'private, max-age=3600',
+          'cache-control': 'no-store',
           'x-content-type-options': 'nosniff',
         },
       });
@@ -318,7 +336,7 @@ export class MediaService {
     if (total === 0) return this.textResponse('实况视频暂不可用', 404);
     const headers: Record<string, string> = {
       'content-type': meta.videoMime,
-      'cache-control': 'private, max-age=3600',
+      'cache-control': 'no-store',
       'x-content-type-options': 'nosniff',
       'accept-ranges': 'bytes',
     };
@@ -378,7 +396,7 @@ export class MediaService {
         return new Response(Uint8Array.from(data), {
           headers: {
             'content-type': type,
-            'cache-control': 'public, max-age=31536000, immutable',
+            'cache-control': 'no-store',
             'x-content-type-options': 'nosniff',
           },
         });
@@ -398,7 +416,7 @@ export class MediaService {
     if (!data) return this.textResponse('缩略图暂不可用', 404);
     const type = validThumbType(await readFile(paths.type, 'utf8').catch(() => '')) ?? 'image/jpeg';
     return new Response(Uint8Array.from(data), {
-      headers: { 'content-type': type, 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff' },
+    headers: { 'content-type': type, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
     });
   }
 
@@ -511,7 +529,7 @@ export class MediaService {
           response = candidate;
           break;
         }
-        if (response && (response.ok || response.status === 206)) return response;
+        if (response && (response.ok || response.status === 206)) return this.noStore(response);
         if (!response) break;
         lastStatus = response.status;
         if (response.status !== 401 && response.status !== 403 && response.status !== 404) break;

@@ -5,6 +5,7 @@ import {
   IDENTITY_ZOOM,
   MAX_IMAGE_ZOOM,
   MIN_IMAGE_ZOOM,
+  panFromDrag,
   wheelZoomFactor,
   zoomAroundPoint,
 } from '../src/shared/zoom';
@@ -49,5 +50,21 @@ describe('image viewer wheel zoom', () => {
     expect(maxed.scale).toBe(MAX_IMAGE_ZOOM);
     const fit = zoomAroundPoint({ scale: 2, x: 100, y: 50 }, 0.1, 800, 450, 800, 450, 1600, 900, 1600, 1800);
     expect(fit).toEqual({ scale: MIN_IMAGE_ZOOM, x: 0, y: 0 });
+  });
+
+  it('drags 1:1 from the pointer-down state instead of accelerating across pointermove events', () => {
+    const origin = { scale: 2.5, x: 0, y: 10 };
+    const moves = [
+      [5, 7],
+      [12, 9],
+      [18, 12],
+    ];
+    // Each event reports total displacement from pointer-down, not an increment.
+    const sizes = [960, 960, 1923, 800] as const;
+    const states = moves.map(([dx, dy]) => panFromDrag(origin, dx, dy, ...sizes));
+    expect(states.map((state) => state.x - origin.x)).toEqual([5, 12, 18]);
+    expect(states.map((state) => state.y - origin.y)).toEqual([7, 9, 12]);
+    // The third event must land at origin + (18,12), not the sum 5+12+18.
+    expect(states.at(-1)).toEqual({ scale: 2.5, x: 18, y: 22 });
   });
 });

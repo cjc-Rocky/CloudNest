@@ -1,0 +1,79 @@
+{
+  "steps": [
+    {
+      "action": "wait",
+      "ms": 2400
+    },
+    {
+      "action": "eval",
+      "label": "menu-select",
+      "code": "(() => { for (const name of ['手机相册','旅行与风景','旧手机备份']) { const row=[...document.querySelectorAll('.folder-row')].find(r=>r.querySelector('.folder-name')?.textContent===name); row?.querySelector('.folder-check')?.click(); } return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 500
+    },
+    {
+      "action": "eval",
+      "label": "menu-save",
+      "code": "(() => { document.querySelector('.picker-actions .btn-primary')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 4800
+    },
+    {
+      "action": "eval",
+      "label": "menu-open",
+      "code": "(() => { document.querySelector('.settings-button')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 450
+    },
+    {
+      "action": "resize",
+      "width": 1080,
+      "height": 700
+    },
+    {
+      "action": "wait",
+      "ms": 500
+    },
+    {
+      "action": "eval",
+      "label": "menu-narrow-state",
+      "code": "(() => { const m=document.querySelector('.settings-modal')?.getBoundingClientRect(); const n=document.querySelector('.settings-nav')?.getBoundingClientRect(); const b=document.querySelector('.settings-body'); return {viewport:[innerWidth,innerHeight],dialog:m?{left:Math.round(m.left),top:Math.round(m.top),right:Math.round(m.right),bottom:Math.round(m.bottom),width:Math.round(m.width),height:Math.round(m.height)}:null,nav:n?{left:Math.round(n.left),width:Math.round(n.width)}:null,navItems:[...document.querySelectorAll('.settings-nav-item')].map(x=>x.innerText.replace(/\\s+/g,' ').trim()),active:document.querySelector('.settings-nav-item.is-active')?.innerText.replace(/\\s+/g,' ').trim(),bodyScrollWidth:b?.scrollWidth,bodyClientWidth:b?.clientWidth,bodyScrollHeight:b?.scrollHeight,bodyClientHeight:b?.clientHeight,documentScrollWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth}; })()"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/menu-responsive/01-settings-accounts-1080.png"
+    },
+    {
+      "action": "eval",
+      "label": "menu-merged-state",
+      "code": "(() => { const b=document.querySelector('.settings-body'); return {viewport:[innerWidth,innerHeight],navItems:[...document.querySelectorAll('.settings-nav-item')].map(x=>x.innerText.replace(/\\s+/g,' ').trim()),active:document.querySelector('.settings-nav-item.is-active')?.innerText.replace(/\\s+/g,' ').trim(),title:document.querySelector('.settings-section-head h3')?.innerText??null,passwordButton:document.querySelector('.settings-password-card .settings-plain-button')?.innerText.trim()??null,helloStatus:document.querySelector('.settings-hello-status')?.innerText??null,hasSecurityNav:[...document.querySelectorAll('.settings-nav-item')].some(x=>x.innerText.includes('解锁与安全')),bodyScrollWidth:b?.scrollWidth,bodyClientWidth:b?.clientWidth,bodyScrollHeight:b?.scrollHeight,bodyClientHeight:b?.clientHeight,documentScrollWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth}; })()"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/menu-responsive/02-settings-merged-1080.png"
+    },
+    {
+      "action": "eval",
+      "label": "menu-close-by-escape",
+      "code": "(() => { window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 250
+    },
+    {
+      "action": "eval",
+      "label": "menu-final-state",
+      "code": "(() => ({closed:!document.querySelector('.settings-modal'),galleryPresent:!!document.querySelector('.gallery-main')}))()"
+    },
+    {
+      "action": "quit"
+    }
+  ]
+}

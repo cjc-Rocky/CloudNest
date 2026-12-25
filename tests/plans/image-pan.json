@@ -1,0 +1,145 @@
+{
+  "steps": [
+    {
+      "action": "wait",
+      "ms": 2400
+    },
+    {
+      "action": "eval",
+      "label": "pan-select",
+      "code": "(() => { for (const name of ['手机相册','旅行与风景','旧手机备份']) { const row=[...document.querySelectorAll('.folder-row')].find(r=>r.querySelector('.folder-name')?.textContent===name); row?.querySelector('.folder-check')?.click(); } return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 500
+    },
+    {
+      "action": "eval",
+      "label": "pan-save",
+      "code": "(() => { document.querySelector('.picker-actions .btn-primary')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 4800
+    },
+    {
+      "action": "eval",
+      "label": "pan-open",
+      "code": "(() => { document.querySelector('.tile-main[aria-label^=\"打开照片\"]')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 1600
+    },
+    {
+      "action": "eval",
+      "label": "pan-zoom",
+      "code": "(() => { const stage=document.querySelector('.viewer-stage'); const img=document.querySelector('.viewer-image'); const r=img.getBoundingClientRect(); for(let i=0;i<8;i++){ stage.dispatchEvent(new WheelEvent('wheel',{deltaY:-120,deltaMode:0,clientX:r.left+r.width*0.5,clientY:r.top+r.height*0.5,bubbles:true,cancelable:true})); } return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 300
+    },
+    {
+      "action": "eval",
+      "label": "pan-origin",
+      "code": "(() => {const img=document.querySelector('.viewer-image'); const m=img.style.transform.match(/translate3d\\(([-0-9.e]+)px, ([-0-9.e]+)px, 0px\\) scale\\(([-0-9.e]+)\\)/); return {x:Number(m?.[1]??NaN),y:Number(m?.[2]??NaN),scale:Number(m?.[3]??NaN),dragging:img.classList.contains('is-dragging'),transform:img.style.transform};})()"
+    },
+    {
+      "action": "eval",
+      "label": "pan-down",
+      "code": "(() => { const img=document.querySelector('.viewer-image'); img.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:77,pointerType:'mouse',isPrimary:true,button:0,buttons:1,clientX:600,clientY:400})); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 100
+    },
+    {
+      "action": "eval",
+      "label": "pan-move-1",
+      "code": "(() => { const img=document.querySelector('.viewer-image'); img.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,cancelable:true,pointerId:77,pointerType:'mouse',isPrimary:true,button:0,buttons:1,clientX:604,clientY:407})); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 120
+    },
+    {
+      "action": "eval",
+      "label": "pan-after-1",
+      "code": "(() => {const img=document.querySelector('.viewer-image'); const m=img.style.transform.match(/translate3d\\(([-0-9.e]+)px, ([-0-9.e]+)px, 0px\\) scale\\(([-0-9.e]+)\\)/); return {x:Number(m?.[1]??NaN),y:Number(m?.[2]??NaN),scale:Number(m?.[3]??NaN),dragging:img.classList.contains('is-dragging'),transform:img.style.transform};})()"
+    },
+    {
+      "action": "eval",
+      "label": "pan-move-2",
+      "code": "(() => { const img=document.querySelector('.viewer-image'); img.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,cancelable:true,pointerId:77,pointerType:'mouse',isPrimary:true,button:0,buttons:1,clientX:608,clientY:409})); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 120
+    },
+    {
+      "action": "eval",
+      "label": "pan-after-2",
+      "code": "(() => {const img=document.querySelector('.viewer-image'); const m=img.style.transform.match(/translate3d\\(([-0-9.e]+)px, ([-0-9.e]+)px, 0px\\) scale\\(([-0-9.e]+)\\)/); return {x:Number(m?.[1]??NaN),y:Number(m?.[2]??NaN),scale:Number(m?.[3]??NaN),dragging:img.classList.contains('is-dragging'),transform:img.style.transform};})()"
+    },
+    {
+      "action": "eval",
+      "label": "pan-move-3",
+      "code": "(() => { const img=document.querySelector('.viewer-image'); img.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,cancelable:true,pointerId:77,pointerType:'mouse',isPrimary:true,button:0,buttons:1,clientX:612,clientY:412})); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 120
+    },
+    {
+      "action": "eval",
+      "label": "pan-after-3",
+      "code": "(() => {const img=document.querySelector('.viewer-image'); const m=img.style.transform.match(/translate3d\\(([-0-9.e]+)px, ([-0-9.e]+)px, 0px\\) scale\\(([-0-9.e]+)\\)/); return {x:Number(m?.[1]??NaN),y:Number(m?.[2]??NaN),scale:Number(m?.[3]??NaN),dragging:img.classList.contains('is-dragging'),transform:img.style.transform};})()"
+    },
+    {
+      "action": "eval",
+      "label": "pan-up",
+      "code": "(() => { const img=document.querySelector('.viewer-image'); img.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId:77,pointerType:'mouse',isPrimary:true,button:0,buttons:0,clientX:612,clientY:412})); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 150
+    },
+    {
+      "action": "eval",
+      "label": "pan-after-up",
+      "code": "(() => {const img=document.querySelector('.viewer-image'); const m=img.style.transform.match(/translate3d\\(([-0-9.e]+)px, ([-0-9.e]+)px, 0px\\) scale\\(([-0-9.e]+)\\)/); return {x:Number(m?.[1]??NaN),y:Number(m?.[2]??NaN),scale:Number(m?.[3]??NaN),dragging:img.classList.contains('is-dragging'),transform:img.style.transform};})()"
+    },
+    {
+      "action": "eval",
+      "label": "pan-move-after-up",
+      "code": "(() => { const img=document.querySelector('.viewer-image'); img.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,cancelable:true,pointerId:77,pointerType:'mouse',isPrimary:true,button:0,buttons:0,clientX:750,clientY:500})); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 150
+    },
+    {
+      "action": "eval",
+      "label": "pan-ignore-after-up",
+      "code": "(() => {const img=document.querySelector('.viewer-image'); const m=img.style.transform.match(/translate3d\\(([-0-9.e]+)px, ([-0-9.e]+)px, 0px\\) scale\\(([-0-9.e]+)\\)/); return {x:Number(m?.[1]??NaN),y:Number(m?.[2]??NaN),scale:Number(m?.[3]??NaN),dragging:img.classList.contains('is-dragging'),transform:img.style.transform};})()"
+    },
+    {
+      "action": "eval",
+      "label": "pan-reset",
+      "code": "(() => { document.querySelector('.viewer-zoom-reset')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 250
+    },
+    {
+      "action": "eval",
+      "label": "pan-reset-state",
+      "code": "(() => {const img=document.querySelector('.viewer-image'); const m=img.style.transform.match(/translate3d\\(([-0-9.e]+)px, ([-0-9.e]+)px, 0px\\) scale\\(([-0-9.e]+)\\)/); return {x:Number(m?.[1]??NaN),y:Number(m?.[2]??NaN),scale:Number(m?.[3]??NaN),dragging:img.classList.contains('is-dragging'),transform:img.style.transform};})()"
+    },
+    {
+      "action": "quit"
+    }
+  ]
+}

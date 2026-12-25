@@ -1,0 +1,47 @@
+{
+  "steps": [
+    {
+      "action": "wait",
+      "ms": 2600
+    },
+    {
+      "action": "eval",
+      "label": "security-set-password",
+      "code": "(async()=>{const r=await window.cloudnest.accounts.setPassword('security-probe-pass-123');return {ok:r.ok,hasPassword:r.ok?r.value.accounts[0]?.hasPassword:null,error:r.ok?null:r.error};})()"
+    },
+    {
+      "action": "wait",
+      "ms": 350
+    },
+    {
+      "action": "seed-demo-account"
+    },
+    {
+      "action": "wait",
+      "ms": 650
+    },
+    {
+      "action": "eval",
+      "label": "security-surface-and-secrets",
+      "code": "(async()=>{const a=await window.cloudnest.auth.getState();const s=await window.cloudnest.accounts.getState();const raw=JSON.stringify({a,s});const demoAuth=btoa('pc:13800006688:demo-session');return {apiKeys:Object.keys(window.cloudnest.accounts).sort(),authKeys:Object.keys(window.cloudnest.auth).sort(),hasGetAuthorization:('getAuthorization' in window.cloudnest.auth)||('getAuthorization' in window.cloudnest.accounts),stateKeys:Object.keys(s),accountKeys:s.ok?Object.keys(s.value.accounts[0]):[],rendererExposesForbidden:/authorization|passwordHash|passwordRecord|salt|scrypt/i.test(raw),leaksDemoAuthorization:raw.includes(demoAuth)||raw.includes('demo-session'),leaksPasswords:raw.includes('security-probe-pass-123')||raw.includes('654321'),authenticated:a.authenticated,hasPassword:s.ok?s.value.accounts.find(x=>x.isActive)?.hasPassword:null};})()"
+    },
+    {
+      "action": "eval",
+      "label": "security-invalid-passwords",
+      "code": "(async()=>{const s=await window.cloudnest.accounts.getState();const locked=s.value.accounts.find(x=>x.locked);const id=locked.id;const results=await Promise.all([window.cloudnest.accounts.switchTo(id,'wrong-password'),window.cloudnest.accounts.switchTo(id,''),window.cloudnest.accounts.switchTo(id,{helloVerified:true}),window.cloudnest.accounts.switchTo(id,null),window.cloudnest.accounts.switchTo('../demo','654321')]);const a=await window.cloudnest.auth.getState();const after=await window.cloudnest.accounts.getState();return {results:results.map(r=>({ok:r.ok,error:r.ok?null:r.error})),stillActiveAccountId:a.accountId,stillLockedCount:after.value.accounts.filter(x=>x.locked).length};})()"
+    },
+    {
+      "action": "eval",
+      "label": "security-password-policy",
+      "code": "(async()=>{const weak=await window.cloudnest.accounts.setPassword('123');const empty=await window.cloudnest.accounts.setPassword('');const s=await window.cloudnest.accounts.getState();return {weak:{ok:weak.ok,error:weak.ok?null:weak.error},empty:{ok:empty.ok,error:empty.ok?null:empty.error},stillHasPassword:s.ok?s.value.accounts.find(x=>x.isActive)?.hasPassword:null};})()"
+    },
+    {
+      "action": "eval",
+      "label": "security-invalid-logout-ids",
+      "code": "(async()=>{const ids=['../demo','..\\\\..\\\\demo','', 'x'.repeat(129)];const results=[];for(const id of ids)results.push(await window.cloudnest.accounts.logoutAccount(id));const s=await window.cloudnest.accounts.getState();const a=await window.cloudnest.auth.getState();return {results:results.map(r=>({ok:r.ok,error:r.ok?null:r.error})),accountCount:s.ok?s.value.accounts.length:null,activeId:a.accountId};})()"
+    },
+    {
+      "action": "quit"
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "steps": [
+    {
+      "action": "wait",
+      "ms": 2400
+    },
+    {
+      "action": "eval",
+      "label": "iso-select",
+      "code": "(() => { for (const name of ['手机相册','旅行与风景','旧手机备份']) { const row=[...document.querySelectorAll('.folder-row')].find(r=>r.querySelector('.folder-name')?.textContent===name); row?.querySelector('.folder-check')?.click(); } return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 500
+    },
+    {
+      "action": "eval",
+      "label": "iso-save",
+      "code": "(() => { document.querySelector('.picker-actions .btn-primary')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 4800
+    },
+    {
+      "action": "eval",
+      "label": "iso-baseline-media",
+      "code": "(async()=>{const l=await window.cloudnest.library.getState();const item=l.items.find(x=>x.kind==='image')??l.items[0];window.__auditMedia={id:item.id,url:`cloudnest://original/${encodeURIComponent(item.id)}`};const load=(url)=>new Promise(res=>{const img=new Image();const timer=setTimeout(()=>res({loaded:false,timeout:true}),3000);img.onload=()=>{clearTimeout(timer);res({loaded:true,w:img.naturalWidth,h:img.naturalHeight});};img.onerror=()=>{clearTimeout(timer);res({loaded:false,error:true});};img.src=url;});return {item:{id:item.id,kind:item.kind},activeLoad:await load(window.__auditMedia.url),libraryItems:l.items.length};})()"
+    },
+    {
+      "action": "eval",
+      "label": "iso-set-password",
+      "code": "(async()=>{const r=await window.cloudnest.accounts.setPassword('isolation-pass-123');return {ok:r.ok,hasPassword:r.ok?r.value.accounts.find(x=>x.isActive)?.hasPassword:null};})()"
+    },
+    {
+      "action": "wait",
+      "ms": 300
+    },
+    {
+      "action": "seed-demo-account"
+    },
+    {
+      "action": "wait",
+      "ms": 500
+    },
+    {
+      "action": "eval",
+      "label": "iso-switch-to-locked",
+      "code": "(async()=>{const s=await window.cloudnest.accounts.getState();const target=s.value.accounts.find(x=>x.locked);const r=await window.cloudnest.accounts.switchTo(target.id,'654321');await new Promise(res=>setTimeout(res,1200));const a=await window.cloudnest.auth.getState();const l=await window.cloudnest.library.getState();const load=(url)=>new Promise(res=>{const img=new Image();const timer=setTimeout(()=>res({loaded:false,timeout:true}),2500);img.onload=()=>{clearTimeout(timer);res({loaded:true,w:img.naturalWidth,h:img.naturalHeight});};img.onerror=()=>{clearTimeout(timer);res({loaded:false,error:true});};img.src=url;});const base=window.__auditMedia.url;const encoded=encodeURIComponent(window.__auditMedia.id);const out={switchOk:r.ok,activeAccountId:a.accountId,pickerOpen:!!document.querySelector('.picker-modal'),libraryItems:l.items.length,freshOriginalWhileOtherAccountActive:await load(base+'?audit='+Date.now()),freshThumbWhileOtherAccountActive:await load('cloudnest://thumb/'+encoded+'?audit='+Date.now())};sessionStorage.setItem('auditMediaUrl',base);setTimeout(()=>location.reload(),300);return out;})()"
+    },
+    {
+      "action": "wait",
+      "ms": 3000
+    },
+    {
+      "action": "eval",
+      "label": "iso-after-reload",
+      "code": "(async()=>{const url=sessionStorage.getItem('auditMediaUrl');const load=(url)=>new Promise(res=>{const img=new Image();const timer=setTimeout(()=>res({loaded:false,timeout:true}),2500);img.onload=()=>{clearTimeout(timer);res({loaded:true,w:img.naturalWidth,h:img.naturalHeight});};img.onerror=()=>{clearTimeout(timer);res({loaded:false,error:true});};img.src=url;});const a=await window.cloudnest.auth.getState();const l=await window.cloudnest.library.getState();return {active:a.accountId,libraryItems:l.items.length,oldUrlAfterReload:await load(url)};})()"
+    },
+    {
+      "action": "eval",
+      "label": "iso-switch-back",
+      "code": "(async()=>{const s=await window.cloudnest.accounts.getState();const target=s.value.accounts.find(x=>x.locked&&x.accountMasked==='138****6688');const r=await window.cloudnest.accounts.switchTo(target.id,'isolation-pass-123');await new Promise(res=>setTimeout(res,2500));const a=await window.cloudnest.auth.getState();const l=await window.cloudnest.library.getState();const load=(url)=>new Promise(res=>{const img=new Image();const timer=setTimeout(()=>res({loaded:false,timeout:true}),3000);img.onload=()=>{clearTimeout(timer);res({loaded:true,w:img.naturalWidth,h:img.naturalHeight});};img.onerror=()=>{clearTimeout(timer);res({loaded:false,error:true});};img.src=url;});return {switchBackOk:r.ok,activeAccountId:a.accountId,accountMasked:a.accountMasked,libraryItems:l.items.length,oldMediaAfterUnlock:await load(sessionStorage.getItem('auditMediaUrl'))};})()"
+    },
+    {
+      "action": "quit"
+    }
+  ]
+}

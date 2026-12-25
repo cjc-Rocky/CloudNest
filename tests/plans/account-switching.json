@@ -1,0 +1,291 @@
+{
+  "steps": [
+    {
+      "action": "wait",
+      "ms": 2400
+    },
+    {
+      "action": "eval",
+      "label": "accounts-select",
+      "code": "(() => { for (const name of ['手机相册','旅行与风景','旧手机备份']) { const row=[...document.querySelectorAll('.folder-row')].find(r=>r.querySelector('.folder-name')?.textContent===name); row?.querySelector('.folder-check')?.click(); } return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 500
+    },
+    {
+      "action": "eval",
+      "label": "accounts-save",
+      "code": "(() => { document.querySelector('.picker-actions .btn-primary')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 4800
+    },
+    {
+      "action": "eval",
+      "label": "accounts-open-settings",
+      "code": "(() => { document.querySelector('.settings-button')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 700
+    },
+    {
+      "action": "eval",
+      "label": "settings-nav-state",
+      "code": "(() => { const m=document.querySelector('.settings-modal')?.getBoundingClientRect(); const body=document.querySelector('.settings-body'); const nav=document.querySelector('.settings-nav'); return {navItems:[...document.querySelectorAll('.settings-nav-item')].map(b=>({text:b.innerText.replace(/\\s+/g,' ').trim(),active:b.getAttribute('aria-current'),count:b.querySelector('.settings-nav-count')?.innerText??null})),navLayout:nav&&m?{navWidth:Math.round(nav.getBoundingClientRect().width),dialogWidth:Math.round(m.width),dialogHeight:Math.round(m.height),bodyScrollWidth:body?.scrollWidth??null,bodyClientWidth:body?.clientWidth??null}:null,panelTitle:document.querySelector('.settings-section-head h3')?.innerText??null,soonText:document.querySelector('.settings-nav-soon')?.innerText.trim()??null}; })()"
+    },
+    {
+      "action": "eval",
+      "label": "accounts-initial-state",
+      "code": "(async()=>{ const s=await window.cloudnest.accounts.getState(); return {ok:s.ok,state:s.ok?{activeId:s.value.activeId,windowsHelloAvailable:s.value.windowsHelloAvailable,accounts:s.value.accounts.map(a=>({id:a.id,accountMasked:a.accountMasked,isActive:a.isActive,locked:a.locked,hasPassword:a.hasPassword}))}:s.error,rows:[...document.querySelectorAll('.settings-account-row')].map(r=>({id:r.dataset.accountId,masked:r.dataset.accountMasked,state:r.dataset.accountState,text:r.innerText.replace(/\\s+/g,' ').trim()})),addText:document.querySelector('.settings-add-button')?.innerText.trim(),passwordButton:document.querySelector('.settings-password-card .settings-plain-button')?.innerText.trim(),modal:!!document.querySelector('.settings-modal')}; })()"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/accounts/01-settings-accounts.png"
+    },
+    {
+      "action": "eval",
+      "label": "accounts-inline-security-state",
+      "code": "(() => { const b=document.querySelector('.settings-body'); const nav=[...document.querySelectorAll('.settings-nav-item')].map(x=>x.innerText.replace(/\\s+/g,' ').trim()); return {navItems:nav,title:document.querySelector('.settings-section-head h3')?.innerText??null,passwordButton:document.querySelector('.settings-password-card .settings-plain-button')?.innerText.trim()??null,helloCard:document.querySelector('.settings-hello-card')?.innerText.replace(/\\s+/g,' ').trim()??null,helloStatus:document.querySelector('.settings-hello-status')?.innerText??null,bodyScrollHeight:b?.scrollHeight,bodyClientHeight:b?.clientHeight,hasSecurityNav:[...document.querySelectorAll('.settings-nav-item')].some(x=>x.innerText.includes('解锁与安全')),soonText:document.querySelector('.settings-nav-soon')?.innerText.trim()??null}; })()"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/accounts/01b-settings-inline-security.png"
+    },
+    {
+      "action": "eval",
+      "label": "accounts-click-set-password",
+      "code": "(() => { document.querySelector('.settings-password-card .settings-plain-button')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 300
+    },
+    {
+      "action": "eval",
+      "label": "accounts-form-state",
+      "code": "(() => ({title:document.querySelector('.settings-subhead h3')?.innerText, inputs:[...document.querySelectorAll('.settings-form input[type=password]')].length, submit:document.querySelector('.settings-submit')?.innerText.trim(), cancel:document.querySelector('.settings-cancel')?.innerText.trim()}))()"
+    },
+    {
+      "action": "eval",
+      "label": "accounts-fill-weak",
+      "code": "(() => { const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; const ins=[...document.querySelectorAll('.settings-form input[type=password]')]; const vals=[\"123\",\"123\"]; ins.forEach((el,i)=>{ if(vals[i]!==undefined){ setter.call(el,vals[i]); el.dispatchEvent(new Event('input',{bubbles:true})); } }); return ins.length; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 120
+    },
+    {
+      "action": "eval",
+      "label": "accounts-submit-weak",
+      "code": "(() => { document.querySelector('.settings-submit')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 350
+    },
+    {
+      "action": "eval",
+      "label": "accounts-weak-result",
+      "code": "(() => ({error:document.querySelector('.settings-form-error')?.innerText.trim(), title:document.querySelector('.settings-subhead h3')?.innerText}))()"
+    },
+    {
+      "action": "eval",
+      "label": "accounts-fill-valid",
+      "code": "(() => { const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; const ins=[...document.querySelectorAll('.settings-form input[type=password]')]; const vals=[\"alpha-demo-pass\",\"alpha-demo-pass\"]; ins.forEach((el,i)=>{ if(vals[i]!==undefined){ setter.call(el,vals[i]); el.dispatchEvent(new Event('input',{bubbles:true})); } }); return ins.length; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 120
+    },
+    {
+      "action": "eval",
+      "label": "accounts-submit-valid",
+      "code": "(() => { document.querySelector('.settings-submit')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 800
+    },
+    {
+      "action": "eval",
+      "label": "accounts-password-saved",
+      "code": "(async()=>{ const s=await window.cloudnest.accounts.getState(); return {state:s.ok?s.value.accounts.map(a=>({masked:a.accountMasked,isActive:a.isActive,locked:a.locked,hasPassword:a.hasPassword})):s.error,notice:document.querySelector('.settings-notice')?.innerText.trim()??null,screenTitle:document.querySelector('.settings-section-head h3')?.innerText??null,passwordButton:document.querySelector('.settings-password-card .settings-plain-button')?.innerText.trim()??null}; })()"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/accounts/02-settings-password-saved.png"
+    },
+    {
+      "action": "eval",
+      "label": "accounts-click-accounts-nav",
+      "code": "(() => { [...document.querySelectorAll('.settings-nav-item')].find(b=>b.innerText.includes('账号管理'))?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 300
+    },
+    {
+      "action": "eval",
+      "label": "accounts-return-to-list-state",
+      "code": "(() => ({activeNav:document.querySelector('.settings-nav-item.is-active')?.innerText.replace(/\\s+/g,' ').trim()??null,panelTitle:document.querySelector('.settings-section-head h3')?.innerText??null,accountRows:document.querySelectorAll('.settings-account-row').length,passwordCardVisible:!!document.querySelector('.settings-password-card')}))()"
+    },
+    {
+      "action": "seed-demo-account"
+    },
+    {
+      "action": "wait",
+      "ms": 700
+    },
+    {
+      "action": "eval",
+      "label": "accounts-after-seed",
+      "code": "(async()=>{ const s=await window.cloudnest.accounts.getState(); return {state:s.ok?s.value.accounts.map(a=>({id:a.id,accountMasked:a.accountMasked,isActive:a.isActive,locked:a.locked,hasPassword:a.hasPassword})):s.error,rows:[...document.querySelectorAll('.settings-account-row')].map(r=>({id:r.dataset.accountId,state:r.dataset.accountState,text:r.innerText.replace(/\\s+/g,' ').trim()}))}; })()"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/accounts/03-settings-two-accounts.png"
+    },
+    {
+      "action": "eval",
+      "label": "accounts-click-locked-switch",
+      "code": "(() => { document.querySelector('.settings-account-row[data-account-state=\"locked\"] .settings-switch-button')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 350
+    },
+    {
+      "action": "eval",
+      "label": "accounts-unlock-state",
+      "code": "(async()=>{ const s=await window.cloudnest.accounts.getState(); const h=document.querySelector('.settings-hello-button'); return {title:document.querySelector('.settings-unlock-target h3')?.innerText??null,desc:document.querySelector('.settings-unlock-target p')?.innerText??null,helloText:h?.innerText.trim()??null,helloDisabled:h?.disabled??null,submit:document.querySelector('.settings-submit')?.innerText.trim()??null,error:document.querySelector('.settings-form-error')?.innerText.trim()??null,activeBefore:(await window.cloudnest.auth.getState()).accountId,accountCount:s.ok?s.value.accounts.length:null,windowsHelloAvailable:s.ok?s.value.windowsHelloAvailable:null}; })()"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/accounts/04-unlock-dialog.png"
+    },
+    {
+      "action": "eval",
+      "label": "accounts-fill-wrong",
+      "code": "(() => { const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; const ins=[...document.querySelectorAll('.settings-form input[type=password]')]; const vals=[\"wrong-password\"]; ins.forEach((el,i)=>{ if(vals[i]!==undefined){ setter.call(el,vals[i]); el.dispatchEvent(new Event('input',{bubbles:true})); } }); return ins.length; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 120
+    },
+    {
+      "action": "eval",
+      "label": "accounts-submit-wrong",
+      "code": "(() => { document.querySelector('.settings-submit')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 700
+    },
+    {
+      "action": "eval",
+      "label": "accounts-wrong-result",
+      "code": "(async()=>{ const a=await window.cloudnest.auth.getState(); const s=await window.cloudnest.accounts.getState(); return {error:document.querySelector('.settings-form-error')?.innerText.trim()??null,stillOnUnlock:!!document.querySelector('.settings-unlock-target'),activeId:a.accountId,accountStates:s.ok?s.value.accounts.map(x=>({masked:x.accountMasked,isActive:x.isActive,locked:x.locked})):s.error}; })()"
+    },
+    {
+      "action": "eval",
+      "label": "accounts-fill-target-password",
+      "code": "(() => { const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; const ins=[...document.querySelectorAll('.settings-form input[type=password]')]; const vals=[\"654321\"]; ins.forEach((el,i)=>{ if(vals[i]!==undefined){ setter.call(el,vals[i]); el.dispatchEvent(new Event('input',{bubbles:true})); } }); return ins.length; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 120
+    },
+    {
+      "action": "eval",
+      "label": "accounts-submit-target-password",
+      "code": "(() => { document.querySelector('.settings-submit')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 2200
+    },
+    {
+      "action": "eval",
+      "label": "accounts-after-switch-to-second",
+      "code": "(async()=>{ const a=await window.cloudnest.auth.getState(); const s=await window.cloudnest.accounts.getState(); const l=await window.cloudnest.library.getState(); return {auth:{accountId:a.accountId,accountMasked:a.accountMasked,authenticated:a.authenticated},accounts:s.ok?s.value.accounts.map(x=>({id:x.id,accountMasked:x.accountMasked,isActive:x.isActive,locked:x.locked,hasPassword:x.hasPassword})):s.error,settingsOpen:!!document.querySelector('.settings-modal'),pickerOpen:!!document.querySelector('.picker-modal'),accountPhone:document.querySelector('.account-phone')?.innerText??null,library:{sources:l.sources.length,items:l.items.length,scan:l.scan.status}}; })()"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/accounts/05-after-switch-second.png"
+    },
+    {
+      "action": "eval",
+      "label": "accounts-close-picker-if-open",
+      "code": "(() => { document.querySelector('.picker-close')?.click(); return !!document.querySelector('.picker-modal'); })()"
+    },
+    {
+      "action": "wait",
+      "ms": 350
+    },
+    {
+      "action": "eval",
+      "label": "accounts-open-settings-second",
+      "code": "(() => { document.querySelector('.settings-button')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 500
+    },
+    {
+      "action": "eval",
+      "label": "accounts-second-settings-rows",
+      "code": "(async()=>{ const s=await window.cloudnest.accounts.getState(); return {rows:[...document.querySelectorAll('.settings-account-row')].map(r=>({id:r.dataset.accountId,state:r.dataset.accountState,text:r.innerText.replace(/\\s+/g,' ').trim()})),passwordButton:document.querySelector('.settings-password-card .settings-plain-button')?.innerText.trim()??null,state:s.ok?s.value.accounts.map(x=>({id:x.id,isActive:x.isActive,locked:x.locked})):s.error}; })()"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/accounts/06-settings-second-active.png"
+    },
+    {
+      "action": "eval",
+      "label": "accounts-click-back-to-first",
+      "code": "(() => { document.querySelector('.settings-account-row[data-account-state=\"locked\"] .settings-switch-button')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 350
+    },
+    {
+      "action": "eval",
+      "label": "accounts-unlock-first-state",
+      "code": "(() => ({title:document.querySelector('.settings-unlock-target h3')?.innerText??null,hello:document.querySelector('.settings-hello-button')?.innerText.trim()??null,error:document.querySelector('.settings-form-error')?.innerText.trim()??null}))()"
+    },
+    {
+      "action": "eval",
+      "label": "accounts-fill-first-password",
+      "code": "(() => { const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; const ins=[...document.querySelectorAll('.settings-form input[type=password]')]; const vals=[\"alpha-demo-pass\"]; ins.forEach((el,i)=>{ if(vals[i]!==undefined){ setter.call(el,vals[i]); el.dispatchEvent(new Event('input',{bubbles:true})); } }); return ins.length; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 120
+    },
+    {
+      "action": "eval",
+      "label": "accounts-submit-first-password",
+      "code": "(() => { document.querySelector('.settings-submit')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 2200
+    },
+    {
+      "action": "eval",
+      "label": "accounts-after-switch-back",
+      "code": "(async()=>{ const a=await window.cloudnest.auth.getState(); const s=await window.cloudnest.accounts.getState(); const l=await window.cloudnest.library.getState(); return {auth:{accountId:a.accountId,accountMasked:a.accountMasked,authenticated:a.authenticated},accounts:s.ok?s.value.accounts.map(x=>({id:x.id,accountMasked:x.accountMasked,isActive:x.isActive,locked:x.locked,hasPassword:x.hasPassword})):s.error,settingsOpen:!!document.querySelector('.settings-modal'),pickerOpen:!!document.querySelector('.picker-modal'),accountPhone:document.querySelector('.account-phone')?.innerText??null,library:{sources:l.sources.length,items:l.items.length,scan:l.scan.status}}; })()"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/accounts/07-back-to-first.png"
+    },
+    {
+      "action": "quit"
+    }
+  ]
+}

@@ -38,11 +38,31 @@ export interface QuotaInfo {
 
 export interface AuthStatus {
   authenticated: boolean;
+  accountId: string | null;
   accountMasked: string | null;
   expiresAt: number | null;
   quota: QuotaInfo | null;
   needsReauth: boolean;
   demo: boolean;
+}
+
+export interface SavedAccount {
+  id: string;
+  accountMasked: string;
+  isActive: boolean;
+  locked: boolean;
+  hasPassword: boolean;
+  lastUsedAt: number;
+  addedAt: number;
+}
+
+export interface AccountsOverview {
+  activeId: string | null;
+  accounts: SavedAccount[];
+}
+
+export interface AccountsState extends AccountsOverview {
+  windowsHelloAvailable: boolean;
 }
 
 export interface QrStart {
@@ -106,6 +126,19 @@ export interface CloudNestApi {
     loginWithToken(token: string): Promise<IpcResult<AuthStatus>>;
     logout(): Promise<void>;
     onChanged(callback: (status: AuthStatus) => void): () => void;
+  };
+  accounts: {
+    getState(): Promise<IpcResult<AccountsState>>;
+    setPassword(password: string): Promise<IpcResult<AccountsState>>;
+    switchTo(id: string, password?: string): Promise<IpcResult<AccountsState>>;
+    switchWithHello(id: string): Promise<IpcResult<AccountsState>>;
+    logoutAccount(id: string): Promise<IpcResult<AccountsState>>;
+    startAddQr(): Promise<IpcResult<QrStart>>;
+    pollAddQr(): Promise<IpcResult<QrPoll>>;
+    cancelAdd(): Promise<void>;
+    addWithToken(token: string): Promise<IpcResult<{ accountMasked: string }>>;
+    completeAdd(password: string): Promise<IpcResult<AccountsState>>;
+    onChanged(callback: (state: AccountsState) => void): () => void;
   };
   cloud: {
     listFolders(parentId: string): Promise<IpcResult<FolderEntry[]>>;

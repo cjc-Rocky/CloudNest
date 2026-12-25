@@ -7,6 +7,11 @@ class FakeAuth {
   authorization = Buffer.from('pc:13800138000:token|a|b|1893456000000', 'utf8').toString('base64');
   forceCalls = 0;
   invalidated = false;
+  epoch = 1;
+
+  getSessionEpoch(): number {
+    return this.epoch;
+  }
 
   async ensureFresh(force = false): Promise<string> {
     if (force) this.forceCalls += 1;
@@ -27,6 +32,10 @@ class FakeAuth {
 
   async invalidate(): Promise<void> {
     this.invalidated = true;
+  }
+
+  async invalidateIfCurrent(epoch: number): Promise<void> {
+    if (epoch === this.epoch) await this.invalidate();
   }
 }
 
@@ -191,6 +200,51 @@ describe('CloudClient personal cloud requests', () => {
     });
     await expect(client.listFolderPage('/', '', false)).rejects.toThrow('系统繁忙：请稍后再试');
     expect(auth.invalidated).toBe(false);
+  });
+});
+
+describe('CloudClient account-switch race guards', () => {
+  function deferredRequest() {
+    const auth = new FakeAuth();
+    let release: ((response: Response) => void) | null = null;
+    const mock = vi.fn((_url: string, _init?: RequestInit) => new Promise<Response>((resolve) => {
+      release = resolve;
+    }));
+    const client = new CloudClient(auth as unknown as AuthManager, mock as unknown as typeof fetch);
+    const request = (client as unknown as {
+      request(url: string, payload: Record<string, unknown>, personal: boolean, retries?: number): Promise<Record<string, unknown>>;
+    }).request('https://example.test/old-account-api', {}, false, 2);
+    return { auth, client, mock, request, release: (response: Response) => release?.(response) };
+  }
+
+  it('discards an old account success response after an account switch', async () => {
+    const ctx = deferredRequest();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ctx.mock).toHaveBeenCalledTimes(1);
+    ctx.auth.epoch = 2;
+    ctx.release(new Response(JSON.stringify({ success: true, data: { items: ['old-account-data'] } }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    }));
+    await expect(ctx.request).rejects.toMatchObject({ code: 'STALE_ACCOUNT' });
+    expect(ctx.auth.invalidated).toBe(false);
+    expect(ctx.auth.forceCalls).toBe(0);
+    expect(ctx.mock).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not refresh, retry or invalidate the new account because an old response failed auth', async () => {
+    const ctx = deferredRequest();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(ctx.mock).toHaveBeenCalledTimes(1);
+    ctx.auth.epoch = 2;
+    ctx.release(new Response(JSON.stringify({ success: false, code: '401', message: '认证失败，请重新登录' }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    }));
+    await expect(ctx.request).rejects.toMatchObject({ code: 'STALE_ACCOUNT' });
+    expect(ctx.auth.invalidated).toBe(false);
+    expect(ctx.auth.forceCalls).toBe(0);
+    expect(ctx.mock).toHaveBeenCalledTimes(1);
   });
 });
 

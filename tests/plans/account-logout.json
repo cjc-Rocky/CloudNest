@@ -1,0 +1,197 @@
+{
+  "steps": [
+    {
+      "action": "wait",
+      "ms": 2400
+    },
+    {
+      "action": "eval",
+      "label": "logout-select",
+      "code": "(() => { for (const name of ['手机相册','旅行与风景','旧手机备份']) { const row=[...document.querySelectorAll('.folder-row')].find(r=>r.querySelector('.folder-name')?.textContent===name); row?.querySelector('.folder-check')?.click(); } return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 500
+    },
+    {
+      "action": "eval",
+      "label": "logout-save",
+      "code": "(() => { document.querySelector('.picker-actions .btn-primary')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 4800
+    },
+    {
+      "action": "eval",
+      "label": "logout-open-settings",
+      "code": "(() => { document.querySelector('.settings-button')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 650
+    },
+    {
+      "action": "eval",
+      "label": "logout-set-password-api",
+      "code": "(async()=>{const r=await window.cloudnest.accounts.setPassword('alpha-demo-pass');return r.ok?{ok:true,hasPassword:r.value.accounts[0]?.hasPassword}:r;})()"
+    },
+    {
+      "action": "wait",
+      "ms": 450
+    },
+    {
+      "action": "seed-demo-account"
+    },
+    {
+      "action": "wait",
+      "ms": 700
+    },
+    {
+      "action": "eval",
+      "label": "logout-row-buttons",
+      "code": "(() => ({sidebarLogoutButton:!!document.querySelector('.account-logout'),navItems:[...document.querySelectorAll('.settings-nav-item')].map(x=>x.innerText.replace(/\\s+/g,' ').trim()),rows:[...document.querySelectorAll('.settings-account-row')].map(r=>({state:r.dataset.accountState,masked:r.dataset.accountMasked,switchButton:!!r.querySelector('.settings-switch-button'),logoutButton:!!r.querySelector('.settings-logout-button'),buttons:[...r.querySelectorAll('button')].map(b=>b.innerText.trim())}))}))()"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/logout/01-row-logout-buttons.png"
+    },
+    {
+      "action": "eval",
+      "label": "logout-click-locked-logout",
+      "code": "(() => { document.querySelector('.settings-account-row[data-account-state=\"locked\"] .settings-logout-button')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 350
+    },
+    {
+      "action": "eval",
+      "label": "logout-locked-confirm-state",
+      "code": "(() => ({title:document.querySelector('.settings-logout-confirm h3')?.innerText??null,body:document.querySelector('.settings-logout-confirm .settings-unlock-target p')?.innerText??null,warning:document.querySelector('.settings-logout-warning')?.innerText.trim()??null,passwordInputs:document.querySelectorAll('.settings-logout-confirm input[type=password]').length,buttons:[...document.querySelectorAll('.settings-logout-confirm .settings-form-actions button')].map(b=>b.innerText.trim())}))()"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/logout/02-confirm-locked.png"
+    },
+    {
+      "action": "eval",
+      "label": "logout-confirm-locked",
+      "code": "(() => { document.querySelector('.settings-logout-confirm .btn-danger')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 1200
+    },
+    {
+      "action": "eval",
+      "label": "logout-after-inactive",
+      "code": "(async()=>{const s=await window.cloudnest.accounts.getState();const a=await window.cloudnest.auth.getState();return {accounts:s.ok?s.value.accounts.map(x=>({id:x.id,accountMasked:x.accountMasked,isActive:x.isActive,locked:x.locked})):s.error,activeAuth:a.accountId,authenticated:a.authenticated,notice:document.querySelector('.settings-notice')?.innerText.trim()??null,rows:[...document.querySelectorAll('.settings-account-row')].map(r=>({id:r.dataset.accountId,state:r.dataset.accountState})),settingsOpen:!!document.querySelector('.settings-modal'),accountPhone:document.querySelector('.account-phone')?.innerText??null,gateOpen:!!document.querySelector('.account-gate-page')};})()"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/logout/03-after-logout-locked.png"
+    },
+    {
+      "action": "seed-demo-account"
+    },
+    {
+      "action": "wait",
+      "ms": 700
+    },
+    {
+      "action": "eval",
+      "label": "logout-reseeded-state",
+      "code": "(async()=>{const s=await window.cloudnest.accounts.getState();return {accounts:s.ok?s.value.accounts.map(x=>({id:x.id,isActive:x.isActive,locked:x.locked})):s.error,rows:[...document.querySelectorAll('.settings-account-row')].map(r=>({state:r.dataset.accountState,logoutButton:!!r.querySelector('.settings-logout-button')}))};})()"
+    },
+    {
+      "action": "eval",
+      "label": "logout-click-active-logout",
+      "code": "(() => { document.querySelector('.settings-account-row[data-account-state=\"active\"] .settings-logout-button')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 350
+    },
+    {
+      "action": "eval",
+      "label": "logout-active-confirm-state",
+      "code": "(() => ({title:document.querySelector('.settings-logout-confirm h3')?.innerText??null,body:document.querySelector('.settings-logout-confirm .settings-unlock-target p')?.innerText??null,warning:document.querySelector('.settings-logout-warning')?.innerText.trim()??null,passwordInputs:document.querySelectorAll('.settings-logout-confirm input[type=password]').length,buttons:[...document.querySelectorAll('.settings-logout-confirm .settings-form-actions button')].map(b=>b.innerText.trim())}))()"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/logout/04-confirm-active.png"
+    },
+    {
+      "action": "eval",
+      "label": "logout-confirm-active",
+      "code": "(() => { document.querySelector('.settings-logout-confirm .btn-danger')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 1800
+    },
+    {
+      "action": "eval",
+      "label": "logout-gate-state",
+      "code": "(async()=>{const s=await window.cloudnest.accounts.getState();const a=await window.cloudnest.auth.getState();const l=await window.cloudnest.library.getState();return {auth:{authenticated:a.authenticated,accountId:a.accountId},accounts:s.ok?s.value.accounts.map(x=>({id:x.id,accountMasked:x.accountMasked,isActive:x.isActive,locked:x.locked,hasPassword:x.hasPassword})):s.error,activeId:s.ok?s.value.activeId:null,windowsHelloAvailable:s.ok?s.value.windowsHelloAvailable:null,gateOpen:!!document.querySelector('.account-gate-page'),settingsOpen:!!document.querySelector('.settings-modal'),sidebarPresent:!!document.querySelector('.sidebar'),heading:document.querySelector('.account-gate-top h1')?.innerText??null,lead:document.querySelector('.account-gate-lead')?.innerText??null,gateAccounts:[...document.querySelectorAll('.account-gate-account')].map(x=>({masked:x.dataset.accountMasked,selected:x.getAttribute('aria-selected')})),passwordInput:!!document.querySelector('.account-gate-form input[type=password]'),submit:document.querySelector('.account-gate-form .settings-submit')?.innerText.trim()??null,helloButton:document.querySelector('.account-gate-form .settings-hello-button')?.innerText.trim()??null,libraryItems:l.items.length};})()"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/logout/05-gate-unlock.png"
+    },
+    {
+      "action": "eval",
+      "label": "logout-fill-wrong-gate",
+      "code": "(() => { const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; const ins=[...document.querySelectorAll('.settings-form input[type=password]')]; const vals=[\"wrong-password\"]; ins.forEach((el,i)=>{ if(vals[i]!==undefined){ setter.call(el,vals[i]); el.dispatchEvent(new Event('input',{bubbles:true})); } }); return ins.length; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 120
+    },
+    {
+      "action": "eval",
+      "label": "logout-submit-wrong-gate",
+      "code": "(() => { document.querySelector('.account-gate-form .settings-submit')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 700
+    },
+    {
+      "action": "eval",
+      "label": "logout-gate-wrong-result",
+      "code": "(async()=>{const a=await window.cloudnest.auth.getState();return {error:document.querySelector('.account-gate-form .settings-form-error')?.innerText.trim()??null,gateOpen:!!document.querySelector('.account-gate-page'),stillAuthenticated:a.authenticated,accountId:a.accountId};})()"
+    },
+    {
+      "action": "eval",
+      "label": "logout-fill-correct-gate",
+      "code": "(() => { const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set; const ins=[...document.querySelectorAll('.settings-form input[type=password]')]; const vals=[\"654321\"]; ins.forEach((el,i)=>{ if(vals[i]!==undefined){ setter.call(el,vals[i]); el.dispatchEvent(new Event('input',{bubbles:true})); } }); return ins.length; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 120
+    },
+    {
+      "action": "eval",
+      "label": "logout-submit-correct-gate",
+      "code": "(() => { document.querySelector('.account-gate-form .settings-submit')?.click(); return true; })()"
+    },
+    {
+      "action": "wait",
+      "ms": 2000
+    },
+    {
+      "action": "eval",
+      "label": "logout-gate-unlocked-state",
+      "code": "(async()=>{const a=await window.cloudnest.auth.getState();const s=await window.cloudnest.accounts.getState();const l=await window.cloudnest.library.getState();return {auth:{authenticated:a.authenticated,accountId:a.accountId,accountMasked:a.accountMasked},accounts:s.ok?s.value.accounts.map(x=>({id:x.id,accountMasked:x.accountMasked,isActive:x.isActive,locked:x.locked})):s.error,gateOpen:!!document.querySelector('.account-gate-page'),sidebarPresent:!!document.querySelector('.sidebar'),accountPhone:document.querySelector('.account-phone')?.innerText??null,pickerOpen:!!document.querySelector('.picker-modal'),library:{sources:l.sources.length,items:l.items.length}};})()"
+    },
+    {
+      "action": "shot",
+      "path": "tests/artifacts/logout/06-gate-unlocked.png"
+    },
+    {
+      "action": "quit"
+    }
+  ]
+}

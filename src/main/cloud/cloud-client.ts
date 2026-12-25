@@ -130,8 +130,15 @@ export class CloudClient implements CloudGateway {
     let lastNetworkError: unknown = null;
     let refreshedForAuth = false;
     let attempt = 0;
+    const requestEpoch = this.auth.getSessionEpoch();
+    const staleSessionError = () =>
+      new CloudError('账号已切换，旧的请求已取消', { retryable: true, code: 'STALE_ACCOUNT' });
+    const assertCurrentAccount = () => {
+      if (this.auth.getSessionEpoch() !== requestEpoch) throw staleSessionError();
+    };
     while (attempt <= retries) {
       attempt += 1;
+      assertCurrentAccount();
       let authorization: string;
       try {
         authorization = await this.auth.ensureFresh(false);
@@ -139,6 +146,7 @@ export class CloudClient implements CloudGateway {
         if (error instanceof CloudError) throw error;
         throw new CloudError('登录已失效，请重新扫码登录', { authExpired: true });
       }
+      assertCurrentAccount();
       const bodyString = JSON.stringify(payload);
       const headers = personal
         ? buildPersonalHeaders(bodyString, authorization)
@@ -152,6 +160,7 @@ export class CloudClient implements CloudGateway {
           signal: AbortSignal.timeout(25_000),
         });
       } catch (error) {
+        assertCurrentAccount();
         lastNetworkError = error;
         if (attempt <= retries) {
           await sleep(RETRY_DELAY_MS * attempt);
@@ -160,6 +169,7 @@ export class CloudClient implements CloudGateway {
         const friendly = friendlyNetworkError(error);
         throw new CloudError(friendly || '请求中国移动云盘失败，请稍后重试', { retryable: true });
       }
+      assertCurrentAccount();
       if ((response.status === 429 || response.status >= 500) && attempt <= retries) {
         await sleep(RETRY_DELAY_MS * attempt);
         continue;
@@ -169,6 +179,7 @@ export class CloudClient implements CloudGateway {
         throw new CloudError('移动云盘返回的数据异常偏大，已停止读取');
       }
       const text = await response.text();
+      assertCurrentAccount();
       if (text.length > MAX_API_RESPONSE_CHARS) throw new CloudError('移动云盘返回的数据异常偏大，已停止读取');
       let json: Record<string, unknown> | null = null;
       try {
@@ -179,13 +190,14 @@ export class CloudClient implements CloudGateway {
             refreshedForAuth = true;
             try {
               await this.auth.ensureFresh(true);
+              assertCurrentAccount();
               attempt -= 1;
               continue;
             } catch (error) {
               if (error instanceof CloudError) throw error;
             }
           }
-          await this.auth.invalidate();
+          await this.auth.invalidateIfCurrent(requestEpoch);
           throw new CloudError('登录已失效，请重新扫码登录', { authExpired: true });
         }
         throw new CloudError(`移动云盘返回了无法识别的内容（HTTP ${response.status}）`);
@@ -197,6 +209,7 @@ export class CloudClient implements CloudGateway {
           refreshedForAuth = true;
           try {
             await this.auth.ensureFresh(true);
+            assertCurrentAccount();
             attempt -= 1;
             continue;
           } catch (error) {
@@ -207,7 +220,7 @@ export class CloudClient implements CloudGateway {
           }
         }
         if (authFailure) {
-          await this.auth.invalidate();
+          await this.auth.invalidateIfCurrent(requestEpoch);
           throw new CloudError('登录已失效，请重新扫码登录', { authExpired: true, code });
         }
         throw new CloudError(message, { code });

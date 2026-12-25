@@ -150,6 +150,16 @@ export class LibraryManager {
   }
 
   getSnapshot(): LibrarySnapshot {
+    if (this.accountHash !== this.auth.getAccountHash()) {
+      return {
+        sources: [],
+        items: [],
+        favorites: [],
+        lastScanAt: null,
+        thumbRev: this.thumbRev,
+        scan: idleProgress(),
+      };
+    }
     return {
       sources: this.sources.map((source) => ({ ...source })),
       items: this.items,
@@ -301,6 +311,7 @@ export class LibraryManager {
   }
 
   getItem(id: string): MediaItem | undefined {
+    if (this.accountHash !== this.auth.getAccountHash()) return undefined;
     return this.items.find((item) => item.id === id);
   }
 
@@ -481,6 +492,19 @@ export class LibraryManager {
       }
     }
     this.emitChanged();
+  }
+
+  /** Remove a logged-out, locked account's cache without touching the active library. */
+  async clearInactiveAccountData(hash: string): Promise<void> {
+    if (!hash || hash === this.accountHash) return;
+    await this.persistChain.catch(() => undefined);
+    for (const folder of [path.join(this.dataRoot, hash), path.join(this.thumbsRoot, hash)]) {
+      try {
+        if (existsSync(folder)) await fs.rm(folder, { recursive: true, force: true });
+      } catch {
+        // Cache cleanup is best-effort; the credential is already gone.
+      }
+    }
   }
 
 }

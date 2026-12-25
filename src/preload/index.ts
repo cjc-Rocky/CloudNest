@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import { IPC } from '../shared/ipc';
 import type {
   AppInfo,
+  AccountsState,
   AuthStatus,
   DownloadEvent,
   FolderEntry,
@@ -32,6 +33,25 @@ const api: CloudNestApi = {
       ipcRenderer.invoke(IPC.authLoginWithToken, token) as Promise<IpcResult<AuthStatus>>,
     logout: () => ipcRenderer.invoke(IPC.authLogout) as Promise<void>,
     onChanged: (callback: (status: AuthStatus) => void) => subscribe(IPC.authChanged, callback),
+  },
+  accounts: {
+    getState: () => ipcRenderer.invoke(IPC.accountsGetState) as Promise<IpcResult<AccountsState>>,
+    setPassword: (password: string) =>
+      ipcRenderer.invoke(IPC.accountsSetPassword, password) as Promise<IpcResult<AccountsState>>,
+    switchTo: (id: string, password?: string) =>
+      ipcRenderer.invoke(IPC.accountsSwitch, id, password) as Promise<IpcResult<AccountsState>>,
+    switchWithHello: (id: string) =>
+      ipcRenderer.invoke(IPC.accountsSwitchHello, id) as Promise<IpcResult<AccountsState>>,
+    logoutAccount: (id: string) =>
+      ipcRenderer.invoke(IPC.accountsLogout, id) as Promise<IpcResult<AccountsState>>,
+    startAddQr: () => ipcRenderer.invoke(IPC.accountsStartAddQr) as Promise<IpcResult<QrStart>>,
+    pollAddQr: () => ipcRenderer.invoke(IPC.accountsPollAddQr) as Promise<IpcResult<QrPoll>>,
+    cancelAdd: () => ipcRenderer.invoke(IPC.accountsCancelAdd) as Promise<void>,
+    addWithToken: (token: string) =>
+      ipcRenderer.invoke(IPC.accountsAddWithToken, token) as Promise<IpcResult<{ accountMasked: string }>>,
+    completeAdd: (password: string) =>
+      ipcRenderer.invoke(IPC.accountsCompleteAdd, password) as Promise<IpcResult<AccountsState>>,
+    onChanged: (callback: (state: AccountsState) => void) => subscribe(IPC.accountsChanged, callback),
   },
   cloud: {
     listFolders: (parentId: string) =>

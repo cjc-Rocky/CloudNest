@@ -1,6 +1,6 @@
-# 云巢（CloudNest）1.1.1 安全审计记录
+# 云巢（CloudNest）1.1.8 安全审计记录
 
-审计日期：2026-12-21  
+审计日期：2026-12-21（初版）；2026-12-25（1.1.8 账号安全复测）  
 审计范围：`src/` 全部主进程、预加载、渲染器与共享代码，Electron/Chromium 启动配置，打包配置，生产依赖与本机测试产物。  
 审计方式：威胁建模 + 人工逐文件代码审查 + `npm audit` + 单元测试 + 真实 Electron 窗口内的自动化安全探针。没有进行独立第三方渗透测试。
 
@@ -8,9 +8,10 @@
 
 - 没有发现可被普通远程攻击者直接利用的高危或严重漏洞。
 - 发现并修复了 **1 类中等风险（远程 URL 处理可被利用做 SSRF 的路径）**、**1 类中等风险（Electron 窗口导航/权限配置过宽）**、**1 类中等风险（测试钩子在打包版仍可被环境变量启用）**，以及若干低风险的纵深防御问题（见下）。
-- 这些修复已进入 **1.0.1** 至 **1.1.1** 的源码与构建；1.1.0 是云巢（CloudNest）品牌版本，1.1.1 增加图片查看器滚轮缩放；这两版尚未重新生成安装包/便携版。当前可用的绿色目录为 本地构建目录。修改前的 1.0.9 已备份为 本地 1.0.9 运行备份，源码快照为 本地 1.0.9 源码快照；备份不再改动，另一份本地目录 下的旧副本未改动。
-- 当前生产依赖审计 `npm audit --omit=dev`：**0 个已知漏洞**。完整审计仍有 13 条告警（1 high、12 moderate），全部位于只在构建时使用的 `electron-builder` 工具链中，不随应用分发、不在运行时执行；详见第 5 节。
-- 自动化验证：**88 项单元测试**全部通过；桌面端自动走查在安全加固后通过（22 张缩略图正常、视频 `readyState=4`、递归切换后 13 项）；渲染器安全探针全部符合预期。
+- 这些修复已进入 **1.0.1** 至 **1.1.8** 的源码与发布包；1.1.0 为云巢品牌版本，1.1.1 增加滚轮缩放，1.1.2 修正拖动 1:1，1.1.3–1.1.7 增加设置、多账号与账号锁/解锁密码/Windows Hello/逐账号退出，1.1.8 修复账号与切换的并发隔离、媒体缓存与旧会话重放问题。
+- 当前生产依赖审计 `npm audit --omit=dev`：**0 个已知漏洞**。完整审计当前有 8 条告警（1 high、7 moderate），全部位于只在构建时使用的 `electron-builder` 工具链中，不随应用分发、不在运行时执行；详见第 5 节。
+- **1.1.8 账号复测发现并修复了 3 类高危并发隔离缺陷**（旧账号在途令牌刷新、旧账号在途云盘响应、已取消扫码添加的迟到轮询影响新账号）、账号切换窗口旧相册/媒体访问与 Chromium HTTP 缓存复用问题，并增加旧版 `session.bin` 防重放标记；见第 8 节。
+- 自动化验证：**102 项单元测试**全部通过（11 个文件）；桌面端自动走查与账号/切换安全负向探针通过；渲染器隔离/权限/CSP 探针全部符合预期。
 
 ## 0. 1.0.2 修订说明（可靠性修复）
 
@@ -145,12 +146,12 @@
 - 不自动跟随外部跳转，不运行更新器，不执行下载文件（「系统应用打开」只由用户显式点击 `shell.openPath` 触发）。
 - `window.open`、远程页面导航、摄像头/麦克风/定位、远程 fetch/图片加载在安全探针中全部被阻止。
 
-## 4. 验证证据（1.0.1–1.1.1）
+## 4. 验证证据（1.0.1–1.1.8）
 
 | 检查 | 结果 |
 | --- | --- |
 | `npm run typecheck` | 通过 |
-| `npm test`（Vitest，worker threads） | **9 个测试文件 / 88 项通过** |
+| `npm test`（Vitest，worker threads） | **11 个测试文件 / 102 项通过** |
 | `npm audit --omit=dev` | **0 个已知漏洞** |
 | `tests/plans/demo-flow.json`（加固后） | 47 条步骤日志、0 个 error 事件；22 个瞬间全部缩略图加载；原图载入；视频 `readyState=4` 并播放；递归关闭后 22→13 |
 | `tests/plans/security-ui.json` | 隔离、CSP、权限、弹窗、远程导航、自定义协议导航测试全部符合预期 |
@@ -172,16 +173,11 @@
 
 ### 完整审计（含构建工具）
 
-`npm audit` 在审计时报告 13 项（1 high、12 moderate），全部来自只在构建时运行的 `electron-builder@26.18` 依赖树：
-
-- `tar`（high）：经由 `electron-builder → app-builder-lib → node-gyp` 的构建期依赖；本项目 `npmRebuild: false` 不使用它解包不可信归档。
-- `glob`、`minimatch`、`semver`、`@electron/asar`、`@electron/universal`、`rimraf`、`temp`、`electron-winstaller` 等（moderate）：只用于构建期打包/文件匹配。
-
-这些包不出现在应用安装包或运行时；应用也不在运行时调用 `electron-builder`。构建时请只在可信源码目录执行 `npm install && npm run dist`，并及时升级构建工具。当前 `electron-builder` 最新稳定版为 26.18.0；上游若发布修复依赖告警的版本，建议升级。
+1.1.8 发布前重新执行 `npm audit` 报告 **8 项（1 high、7 moderate）**，全部来自只在构建时运行的 `electron-builder` 依赖树：`tar`（high）以及 `@electron/universal`、`app-builder-lib`、`dmg-builder`、`electron-builder`、`electron-builder-squirrel-windows`、`minimatch`、`semver`（moderate）。这些包不出现在最终 `app.asar` 或应用运行时（已检查归档不含 `node_modules`），应用也不在运行时调用 `electron-builder`。构建时请只在可信源码目录执行 `npm install && npm run dist`，并及时升级构建工具。
 
 ## 6. 仍存在的风险与建议
 
-1. **未签名二进制**：1.0.2–1.1.1 仍是未签名构建。旧 1.0.2 文件已重命名为 `Legacy-Heying-1.0.2-*` 并更新 `release/SHA256SUMS.txt`，内容未改。新构建未签名；SmartScreen 可能提示未知发布者。
+1. **未签名二进制**：1.0.2–1.1.8 仍是未签名构建。旧 1.0.2 文件已重命名为 `Legacy-Heying-1.0.2-*` 并更新 `release/SHA256SUMS.txt`，内容未改。新构建未签名；SmartScreen 可能提示未知发布者。
 2. **非官方接口**：扫码登录与个人云文件接口依赖中国移动云盘现有实现，可能被服务端改版破坏。不要把应用用于唯一备份；重要数据请保留官方 App/网页端的原始备份。
 3. **云盘侧信任**：URL 策略阻止私网/回环/链路本地字面量与不安全重定向，但不会对云盘官方返回的域名做 DNS pinning；如果官方 API 或 TLS 本身被攻陷，本应用无法阻止。
 4. **无独立第三方审计**：本次是开发方自查与自动测试，不构成安全认证。若用于高风险环境，建议另请独立安全团队复核最终二进制和账号流程。
@@ -190,4 +186,43 @@
 
 ## 7. 报告问题
 
-如发现安全问题，请优先在私下渠道联系作者/维护者，不要在公开 issue 中贴出授权凭据、二维码、原文件或个人云目录内容。报告中请附版本号（`1.1.1`）、Windows 版本、复现步骤和已脱敏的错误信息。
+如发现安全问题，请优先在私下渠道联系作者/维护者，不要在公开 issue 中贴出授权凭据、二维码、原文件或个人云目录内容。报告中请附版本号（`1.1.8`）、Windows 版本、复现步骤和已脱敏的错误信息。
+
+## 8. 1.1.8 账号、切换与加密安全复测（2026-12-25）
+
+本次按用户要求重点复核账号、切换账号、解锁密码、Windows Hello、二维码添加和退出清理，同时重跑 Electron 渲染器隔离与依赖审计。方式：源码逐文件复核 + 并发/参数攻击回归 + 真实 Electron 演示窗口探针。未进行独立第三方渗透测试。
+
+### 8.1 已确认并修复的问题
+
+1. **【高危】旧账号的在途令牌刷新可写入新账号**（`src/main/cloud/auth-manager.ts`）：原 `ensureFresh()` 在 await 前捕获旧账号 A 的授权信息；若 A→B 切换期间刷新返回，原实现会把 A 的新 authorization 赋给当前 B 的 `this.credential` 并持久化，之后实际以 A 身份访问云盘；刷新失败还会 `invalidate()` 清空新账号账号库。**修复**：增加认证代次 `sessionEpoch`，任何活动账号/会话身份变更（登录、添加、切换、退出、失效）都递增；`refresh()` 在 await 返回后及每次状态写入/失败失效前校验代次与原始授权，代次过期抛 `STALE_ACCOUNT`，绝不写新账号、也绝不失效新账号。新增回归测试验证旧刷新成功/失败两种分支。
+2. **【高危】CloudClient 的旧账号在途请求会驱动新账号重试/失效**（`src/main/cloud/cloud-client.ts`）：原 `request()` 在 await fetch 后对新 active 调 `ensureFresh(true)`、重试原 A 的 URL/payload、或 `invalidate()` 清库。**修复**：请求开始固定 `requestEpoch`，每次 await（ensureFresh、fetch、response.text、重试）后校验；旧代次成功响应丢弃、认证失败响应不再刷新/重试，失效改用 `invalidateIfCurrent(epoch)`。新增 2 项回归测试。
+3. **【高危】已取消/切换/退出后的二维码轮询结果可重新激活添加账号流程**（`src/main/index.ts`）：原 `pollQrSession()` 在 await `session.poll()` 后不检查会话是否仍是当前对象，取消/切换/退出清空 pending 后，迟到的 done 结果仍可能重新写入 `pendingAddedCredential`。**修复**：增加 `qrGeneration`，`disposeQr()` 递增；`startQrSession()` 两个 await 后均校验 generation，过期结果自行 dispose；`pollQrSession()` 在 poll 返回后校验 `qrSession === session && qrPurpose === purpose`，add 模式还校验认证代次未变；过期轮询返回 cancelled/none，不能复活 pending。
+4. **【中危】切换窗口期间 Library/媒体仍返回旧账号 A 数据**（`src/main/library-manager.ts`、`index.ts`）：认证 activeId 先变 B 而 Library 尚未换的 await 窗口中，`library.getState` 和 `cloudnest://` 媒体仍可读 A。**修复**：`LibraryManager.getSnapshot()/getItem()` 强制校验 `accountHash === auth.getAccountHash()`，不一致返回空快照/无此文件；`activateCurrentAccount()` 先同步启动 `loadForAccount()` 使旧快照立即失效，再等待缓存清理后才发 auth/accounts 事件；`finishLogin`/`bootSession` 的 quota/refresh 也绑定认证代次，旧代次异步回调不再改新账号配额或触发扫描。
+5. **【中危/纵深】本地媒体被 Chromium HTTP 缓存跨账号复用**（`src/main/media-service.ts`、`index.ts`）：原 thumbnails 响应 `public, max-age=31536000, immutable`，原图/预览/实况 `private, max-age=3600`，云端返回的 original 响应头原样透传；切换/退出后缓存仍可返回旧图。**修复**：所有媒体成功/失败响应统一 `Cache-Control: no-store`（包括把远端 original 响应包一层移除 ETag/Last-Modified/Expires），并在账号切换/添加、逐账号退出、全部退出、首次登录和启动时调用 `session.defaultSession.clearCache()`。**残余**：同一渲染器文档内 Blink 的内存图片缓存仍可能在页面重载前用已加载的旧 URL 返回旧图（`session.clearCache()` 清不掉该进程内内存缓存；实测重载后旧 URL 立即失败）。正常账号切换会重建 GalleryScreen、不再引用旧 URL；能持续运行脚本并预先取得旧 URL 的已受控渲染器属于更高危前提。该项列为低风险残余而非完全消除。
+6. **【中/条件】已初始化账号库被删除/损坏后，遗留的旧版 `session.bin` 可被迁移逻辑无锁复活**：**修复**：增加 `secure/vault-initialized` 标记；`persist()` 成功写 vault 后写标记，正常加载已有 vault 也写标记；旧单账号 `session.bin` 迁移仅在“无标记 + 无可用 vault + session 存在”时执行一次。正常路径退出/清空不会再被旧 session 重新迁移；已有旧用户首次升级仍能正常迁移一次。**残余**：磁盘满/权限错误下 `persist()` 仍可能吞掉写入失败（见 8.4）。
+
+### 8.2 未发现绕过的攻击面（负向测试）
+
+- 普通 IPC 参数无法伪造 Hello 结果：`accounts.switchTo(id, {helloVerified:true})` → “解锁密码格式不正确”；`null`/空密码/错密码 → 拒绝；`accounts.switchWithHello()` 不接收渲染器 proof，只由主进程调用 Windows PowerShell WinRT `UserConsentVerifier`；仅系统返回 `Completed` 且可用性 `Available` 才继续。未发现命令注入（固定 EncodedCommand + 环境变量传参 + execFile 无 shell）。
+- 弱/空解锁密码被拒；路径式/超长账号 ID 的 `switchTo`/`logoutAccount` 不匹配任何账号，无法越界清理目录。
+- `AuthStatus` 与 `AccountsState` 的渲染器返回字段仅含脱敏账号/状态/配额等；探测确认不包含 authorization、`demo-session`、密码明文、scrypt、salt 或 hash 字段；`getAuthorization` 不在 `window.cloudnest.auth`/`accounts` API 上；`contextIsolation:true`、`nodeIntegration:false`、`sandbox:true`、`webSecurity:true`、`devTools:false`（打包版）等隔离探针仍通过。没有找到直接伪造普通 IPC 参数解锁现有 locked 账号的路径。
+- `security-ui.json` 19 条日志 0 错误；CSP 仍阻止远程 fetch/图片，权限仍被拒，window.open/远程导航/自定义协议导航仍被拦。
+- Windows Hello/密码哈希：scrypt 随机盐 + `timingSafeEqual`；明文密码不落盘；DPAPI 账号库 ACL 仅当前 Windows 用户/SYSTEM/Administrators。生产依赖 `npm audit --omit=dev` 0；完整 npm audit 8 项全在构建期 dev 依赖且不在 asar。
+
+### 8.3 回归验证结果
+
+- `vitest`：**11 个测试文件 / 102 项通过**（新增 3 项：旧账号刷新成功/失败不污染新账号、CloudClient 旧账号响应不重试/不清库；原有账号/密码/安全测试全部通过）。
+- `account-media-isolation.json`：基线原图可加载；切换后 fresh original/thumb 请求均失败；重载后旧 URL 失败；切回解锁原账号后图片恢复（0 错误）。
+- `account-security-probe.json`：9 条日志 0 错误；参数/secret/弱密码/非法 ID 负向检查全部符合预期。
+- `account-switching.json` 45 条日志 0 错误；`account-logout.json` 31 条日志 0 错误；`security-ui.json` 19 条日志 0 错误。
+
+### 8.4 仍存在的风险与建议（本次确认）
+
+1. **账号锁是应用内门禁，不是磁盘加密**：`data/<hash>/library.json`、缩略图和实况缓存仍是明文；同一 Windows 用户权限的其它进程可读取这些缓存，亦可调用 DPAPI 解密账号库（DPAPI 绑定 Windows 用户，不是应用专属密钥）。若目标是防御本机同用户恶意软件，需要额外做全盘/每账号加密与进程隔离，不能只依赖当前账号锁。
+2. **无在线解锁限速、密码最低 6 个字符**：`scryptSync(N=16384,r=8,p=1)` 单次约数十毫秒，主进程同步派生会短暂阻塞；渲染器可持续尝试猜测，6 位数字密码空间较小。建议提高最小长度/强度提示、增加失败退避或限速，并避免在锁定页泄露猜测结果。当前测试未发现哈希比较绕过。
+3. **修改已解锁账号的密码不要求旧密码**：处于活动状态时能执行渲染器脚本的代码可调用 `accounts.setPassword` 改掉锁密码，随后用户旧密码失效；它不能直接解锁其它 locked 账号，但建议“修改密码”要求验证旧密码。
+4. **账号 id 为手机号的无盐 SHA-256 前 24 位 hex**：渲染器同时拿得到 `138****1234` 与 `id`，枚举 10,000 个中间四位即可反推出完整号码；token 未泄露。建议新账号使用随机 UUID/HMAC 标识，且迁移已有数据目录。
+5. **持久化/删除错误仍可能 fail-open**：`persist()` 和若干清理函数吞掉磁盘错误；磁盘满、文件被占用或异常退出时，活动退出可能报告成功而旧 vault/session 仍在。建议让持久化返回结果、失败时拒绝报告退出成功，清理 `.tmp`，并在不可写时 fail-closed。该风险需要本地磁盘/权限条件，非普通路径可直接触发。
+6. **退出后不清理的外置临时文件**：用户主动“保存到本地”的文件、`%TEMP%/cloudnest-open` 下为外部打开生成的明文临时文件，未随账号退出清理；这是残留面和潜在跨账号复用风险。建议按账号记录临时文件并在退出时清理，保存到用户目录的文件只能由用户自行管理。
+7. **高度权限的本地渲染器脚本前提**：当前 CSP/隔离/导航已通过探针，但如果未来出现 XSS 或放宽隔离，账号 API 缺少 senderFrame 白名单，任何本地脚本都能调用 setPassword/logout/switch 等（不能解密凭据，但可改密/退出/重载）。建议 IPC 校验 senderFrame URL/origin、将账号操作限定到设置窗口来源。
+8. 未签名二进制、非官方云盘接口/云盘侧信任、无独立第三方审计等原有风险仍适用（见第 6 节）。

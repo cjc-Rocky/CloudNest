@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LoaderCircle } from 'lucide-react';
-import type { AppInfo, AuthStatus, DownloadEvent, LibrarySnapshot } from '../shared/types';
+import type { AccountsState, AppInfo, AuthStatus, DownloadEvent, LibrarySnapshot } from '../shared/types';
+import { AccountGateScreen } from './components/AccountGateScreen';
 import { BrandMark } from './components/Brand';
 import { FeedbackLayer } from './components/Feedback';
 import { GalleryScreen } from './components/GalleryScreen';
@@ -10,6 +11,7 @@ import type { ToastKind, ToastMessage } from './types';
 
 export function App() {
   const [auth, setAuth] = useState<AuthStatus | null>(null);
+  const [accounts, setAccounts] = useState<AccountsState | null>(null);
   const [library, setLibrary] = useState<LibrarySnapshot | null>(null);
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -17,6 +19,7 @@ export function App() {
   const toastsRef = useRef<ToastMessage[]>([]);
   const toastSeq = useRef(0);
   const downloadTimers = useRef(new Map<string, number>());
+  const lastAccountId = useRef<string | null | undefined>(undefined);
 
   const removeToast = useCallback((id: number) => {
     const next = toastsRef.current.filter((toast) => toast.id !== id);
@@ -87,6 +90,9 @@ export function App() {
       if (!mounted) return;
       setAuth(status);
     });
+    const offAccounts = window.cloudnest.accounts.onChanged((state) => {
+      if (mounted) setAccounts(state);
+    });
     const offLibrary = window.cloudnest.library.onChanged((snapshot) => {
       if (mounted) setLibrary(snapshot);
     });
@@ -113,9 +119,30 @@ export function App() {
       }
     })();
 
+    // The saved-account list may need a Windows Hello availability probe. Load it
+    // separately so an already-authenticated gallery is never blocked on that.
+    void window.cloudnest.accounts
+      .getState()
+      .then((result) => {
+        if (!mounted) return;
+        setAccounts(
+          (previous) =>
+            previous ??
+            (result.ok ? result.value : { activeId: null, accounts: [], windowsHelloAvailable: false }),
+        );
+      })
+      .catch(() => {
+        if (mounted) {
+          setAccounts(
+            (previous) => previous ?? { activeId: null, accounts: [], windowsHelloAvailable: false },
+          );
+        }
+      });
+
     return () => {
       mounted = false;
       offAuth();
+      offAccounts();
       offLibrary();
       offProgress();
       offDownload();
@@ -123,21 +150,27 @@ export function App() {
   }, [handleDownloadEvent, pushToast]);
 
   useEffect(() => {
+    if (!auth) return;
+    const previous = lastAccountId.current;
+    lastAccountId.current = auth.accountId;
+    if (previous !== undefined && previous !== auth.accountId) {
+      for (const timer of downloadTimers.current.values()) window.clearTimeout(timer);
+      downloadTimers.current.clear();
+      setDownloads({});
+    }
+  }, [auth]);
+
+  useEffect(() => {
     return () => {
       for (const timer of downloadTimers.current.values()) window.clearTimeout(timer);
     };
   }, []);
 
-  const handleLogout = useCallback(async () => {
-    try {
-      await window.cloudnest.auth.logout();
-      setDownloads({});
-    } catch {
-      pushToast('error', '退出没有完成', '请稍后再试一次');
-    }
-  }, [pushToast]);
-
-  const booting = !auth || !library || !info;
+  // The gallery does not need the account list (it fetches it again when Settings
+  // opens), so do not delay an authenticated launch on the Windows Hello probe.
+  // Without an active account, wait for the list before choosing between the
+  // unlock gate and the QR login screen.
+  const booting = !auth || !library || !info || (!auth.authenticated && !accounts);
   const activeDownloads = Object.values(downloads).filter((download) => download.state === 'downloading');
 
   return (
@@ -151,7 +184,9 @@ export function App() {
             <span>正在打开云巢…</span>
           </div>
         ) : auth.authenticated ? (
-          <GalleryScreen auth={auth} library={library} onLogout={handleLogout} onToast={pushToast} />
+          <GalleryScreen key={auth.accountId ?? 'active-account'} auth={auth} library={library} onToast={pushToast} />
+        ) : accounts && accounts.accounts.length > 0 ? (
+          <AccountGateScreen state={accounts} />
         ) : (
           <LoginScreen status={auth} />
         )}

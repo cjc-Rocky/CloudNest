@@ -1,4 +1,4 @@
-import { Clapperboard, FolderCog, Heart, Images, LogOut, Plus, ShieldCheck } from 'lucide-react';
+import { Clapperboard, FolderCog, Heart, Images, Plus, Settings, ShieldCheck } from 'lucide-react';
 import type { AuthStatus, LibrarySnapshot } from '../../shared/types';
 import { formatBytes, formatCount } from '../../shared/media';
 import type { ViewFilter } from '../types';
@@ -11,7 +11,7 @@ interface SidebarProps {
   onSelectFilter: (filter: ViewFilter) => void;
   onSelectSource: (id: string) => void;
   onManageFolders: () => void;
-  onLogout: () => void;
+  onOpenSettings: () => void;
 }
 
 function maskInitials(masked: string | null): string {
@@ -29,7 +29,7 @@ export function Sidebar({
   onSelectFilter,
   onSelectSource,
   onManageFolders,
-  onLogout,
+  onOpenSettings,
 }: SidebarProps) {
   const favoriteSet = new Set(library.favorites);
   const counts = {
@@ -63,9 +63,6 @@ export function Sidebar({
                 个人云 · 已授权
               </div>
             </div>
-            <button type="button" className="account-logout" title="退出登录" aria-label="退出登录" onClick={onLogout}>
-              <LogOut size={16} />
-            </button>
           </div>
           <div className="quota-block">
             <div className="quota-line">
@@ -142,13 +139,25 @@ export function Sidebar({
         </div>
       </div>
 
-      <div className="sidebar-foot">
-        <ShieldCheck size={16} />
-        <p>
-          只读访问 · 在本机整理
-          <br />
-          <span>授权凭据已在本机加密保存</span>
-        </p>
+      <div className="sidebar-bottom">
+        <button
+          type="button"
+          className="settings-button"
+          onClick={onOpenSettings}
+          aria-haspopup="dialog"
+          title="打开设置"
+        >
+          <Settings size={16} />
+          <span>设置</span>
+        </button>
+        <div className="sidebar-foot">
+          <ShieldCheck size={16} />
+          <p>
+            只读访问 · 在本机整理
+            <br />
+            <span>授权凭据已在本机加密保存</span>
+          </p>
+        </div>
       </div>
     </aside>
   );

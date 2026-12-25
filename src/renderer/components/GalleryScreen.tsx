@@ -20,18 +20,17 @@ import { calendarCountsFromGroups, parseDayKey } from '../../shared/calendar';
 import { formatClock, formatCount, greetingFor, groupByDay } from '../../shared/media';
 import { toggleSourceVisibility } from '../../shared/source-visibility';
 import type { ToastKind, ViewFilter } from '../types';
-import { ConfirmDialog } from './ConfirmDialog';
 import { DateJumpCalendar } from './DateJumpCalendar';
 import { FolderPicker } from './FolderPicker';
 import { Lightbox } from './Lightbox';
 import { Sidebar } from './Sidebar';
+import { SettingsDialog } from './SettingsDialog';
 import { SourceVisibilityPopover } from './SourceVisibilityPopover';
 import { TimelineView } from './TimelineView';
 
 interface GalleryScreenProps {
   auth: AuthStatus;
   library: LibrarySnapshot;
-  onLogout: () => Promise<void>;
   onToast: (kind: ToastKind, title: string, detail?: string) => void;
 }
 
@@ -72,14 +71,14 @@ function EmptyArt() {
   );
 }
 
-export function GalleryScreen({ auth, library, onLogout, onToast }: GalleryScreenProps) {
+export function GalleryScreen({ auth, library, onToast }: GalleryScreenProps) {
   const [filter, setFilter] = useState<ViewFilter>('all');
   const [sourceFilter, setSourceFilter] = useState<string | null>(null);
   const [enabledSourceIds, setEnabledSourceIds] = useState<string[] | null>(null);
   const [query, setQuery] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [sourcePopoverOpen, setSourcePopoverOpen] = useState(false);
-  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [viewer, setViewer] = useState<{ ids: string[]; id: string } | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [visibleStartGroup, setVisibleStartGroup] = useState(0);
@@ -243,7 +242,7 @@ export function GalleryScreen({ auth, library, onLogout, onToast }: GalleryScree
   useEffect(() => {
     if (viewer) return;
     const onKey = (event: KeyboardEvent) => {
-      if (pickerOpen || confirmLogout || calendarOpen || sourcePopoverOpen) return;
+      if (pickerOpen || settingsOpen || calendarOpen || sourcePopoverOpen) return;
       const target = event.target as HTMLElement | null;
       const editing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
       if (event.key === '/' && !editing) {
@@ -253,7 +252,7 @@ export function GalleryScreen({ auth, library, onLogout, onToast }: GalleryScree
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [viewer, pickerOpen, confirmLogout, calendarOpen, sourcePopoverOpen]);
+  }, [viewer, pickerOpen, settingsOpen, calendarOpen, sourcePopoverOpen]);
 
   const selectFilter = (next: ViewFilter) => {
     setFilter(next);
@@ -496,7 +495,11 @@ export function GalleryScreen({ auth, library, onLogout, onToast }: GalleryScree
         onSelectFilter={selectFilter}
         onSelectSource={selectSource}
         onManageFolders={() => setPickerOpen(true)}
-        onLogout={() => setConfirmLogout(true)}
+        onOpenSettings={() => {
+          setCalendarOpen(false);
+          setSourcePopoverOpen(false);
+          setSettingsOpen(true);
+        }}
       />
 
       <main className="gallery-main">
@@ -670,16 +673,6 @@ export function GalleryScreen({ auth, library, onLogout, onToast }: GalleryScree
           }}
         />
       )}
-      {confirmLogout && (
-        <ConfirmDialog
-          title="要退出当前账号吗？"
-          description="退出后会清除这台电脑上的登录授权、相册索引和缩略图缓存。云盘里的照片、视频和文件夹不会受到任何影响。"
-          confirmLabel="退出并清除本机数据"
-          busyLabel="正在退出…"
-          onCancel={() => setConfirmLogout(false)}
-          onConfirm={onLogout}
-        />
-      )}
       {viewer && viewerItems.length > 0 && (
         <Lightbox
           items={viewerItems}
@@ -693,6 +686,7 @@ export function GalleryScreen({ auth, library, onLogout, onToast }: GalleryScree
           onToast={onToast}
         />
       )}
+      {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
     </div>
   );
 }
