@@ -95,6 +95,7 @@ export class AuthManager {
   private activeId: string | null = null;
   /** Incremented whenever the active credential/session identity changes. */
   private sessionEpoch = 0;
+  private readonly unlockFailures = new Map<string, { failures: number; blockedUntil: number }>();
 
   constructor(options: AuthManagerOptions = {}) {
     this.fetchImpl = options.fetchImpl ?? fetch;
@@ -111,6 +112,7 @@ export class AuthManager {
 
   init(): AuthStatus {
     this.sessionEpoch += 1;
+    this.unlockFailures.clear();
     this.accounts = [];
     this.activeId = null;
     this.credential = null;
@@ -404,11 +406,15 @@ export class AuthManager {
     this.assertCanLeaveActive();
   }
 
-  async setActivePassword(password: string): Promise<void> {
+  async setActivePassword(password: string, currentPassword?: string): Promise<void> {
     const active = this.activeAccount;
     if (!active || !this.credential) throw new Error('请先登录');
     assertLockPassword(password);
+    if (active.password && !verifyLockPassword(currentPassword ?? '', active.password)) {
+      throw new Error('当前解锁密码不正确');
+    }
     active.password = hashLockPassword(password);
+    this.unlockFailures.delete(active.id);
     await this.persist();
     this.emit();
   }
@@ -481,11 +487,24 @@ export class AuthManager {
       throw new Error('请先登录');
     }
     if (!proof.helloVerified) {
+      const throttle = this.unlockFailures.get(target.id);
+      if (throttle && throttle.blockedUntil > Date.now()) {
+        const seconds = Math.ceil((throttle.blockedUntil - Date.now()) / 1000);
+        throw new Error(`解锁尝试次数过多，请在 ${seconds} 秒后重试`);
+      }
       if (!target.password) throw new Error('这个账号未设置解锁密码，请使用 Windows Hello 验证');
       if (typeof proof.password !== 'string' || !verifyLockPassword(proof.password, target.password)) {
+        const failures = (throttle?.failures ?? 0) + 1;
+        const blockedUntil = failures >= 5 ? Date.now() + Math.min(300_000, 15_000 * 2 ** (failures - 5)) : 0;
+        this.unlockFailures.set(target.id, { failures, blockedUntil });
+        if (blockedUntil > Date.now()) {
+          const seconds = Math.ceil((blockedUntil - Date.now()) / 1000);
+          throw new Error(`解锁密码不正确，尝试次数过多，请在 ${seconds} 秒后重试`);
+        }
         throw new Error('解锁密码不正确，请再试一次');
       }
     }
+    this.unlockFailures.delete(target.id);
     if (current) current.locked = true;
     target.locked = false;
     target.lastUsedAt = Date.now();
@@ -618,6 +637,7 @@ export class AuthManager {
 
   async invalidate(): Promise<void> {
     this.sessionEpoch += 1;
+    this.unlockFailures.clear();
     this.credential = null;
     this.quota = null;
     this.needsReauth = true;
@@ -629,6 +649,7 @@ export class AuthManager {
 
   async logout(): Promise<void> {
     this.sessionEpoch += 1;
+    this.unlockFailures.clear();
     this.credential = null;
     this.quota = null;
     this.needsReauth = false;
@@ -648,6 +669,7 @@ export class AuthManager {
     if (index < 0) throw new Error('找不到这个账号，可能已经被移除');
     const wasActive = id === this.activeId;
     this.accounts.splice(index, 1);
+    this.unlockFailures.delete(id);
     if (wasActive) {
       this.sessionEpoch += 1;
       this.activeId = null;

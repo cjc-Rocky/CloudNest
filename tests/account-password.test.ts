@@ -31,4 +31,13 @@ describe('account lock passwords', () => {
     expect(verifyLockPassword('same-password', { ...first, hash: 'bm90LWEtaGFzaA==' })).toBe(false);
     expect(verifyLockPassword('same-password', null)).toBe(false);
   });
+
+  it('rejects altered scrypt cost parameters or abnormal salt/hash lengths', () => {
+    const record = hashLockPassword('cloudnest-secret');
+    expect(verifyLockPassword('cloudnest-secret', { ...record, N: 32768 })).toBe(false);
+    expect(verifyLockPassword('cloudnest-secret', { ...record, r: 16 })).toBe(false);
+    expect(verifyLockPassword('cloudnest-secret', { ...record, p: 2 })).toBe(false);
+    expect(verifyLockPassword('cloudnest-secret', { ...record, salt: 'AAAA' })).toBe(false);
+    expect(verifyLockPassword('cloudnest-secret', { ...record, hash: record.hash.slice(0, 20) })).toBe(false);
+  });
 });

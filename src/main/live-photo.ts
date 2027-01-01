@@ -238,30 +238,45 @@ export function resizeRgba(
 }
 
 async function prepareHeicStill(still: Buffer): Promise<PreparedLiveStill> {
-  const decoded = await decodeHeic({ buffer: still });
-  const { width, height, data } = decoded;
-  if (
-    !Number.isInteger(width) ||
-    !Number.isInteger(height) ||
-    width <= 0 ||
-    height <= 0 ||
-    width > MAX_HEIC_SIDE ||
-    height > MAX_HEIC_SIDE ||
-    width * height > MAX_HEIC_PIXELS ||
-    data.byteLength !== width * height * 4
-  ) {
-    throw new Error('HEIC 图片尺寸超出支持范围');
-  }
+  const images = await decodeHeic.all({ buffer: still });
+  try {
+    const image = images[0];
+    if (!image) throw new Error('HEIC 图片没有可解码的图像');
+    // Check declared dimensions BEFORE heic-decode allocates its RGBA buffer.
+    const { width, height } = image;
+    if (
+      !Number.isInteger(width) ||
+      !Number.isInteger(height) ||
+      width <= 0 ||
+      height <= 0 ||
+      width > MAX_HEIC_SIDE ||
+      height > MAX_HEIC_SIDE ||
+      width * height > MAX_HEIC_PIXELS
+    ) {
+      throw new Error('HEIC 图片尺寸超出支持范围');
+    }
+    const decoded = await image.decode();
+    if (
+      decoded.width !== width ||
+      decoded.height !== height ||
+      decoded.data.byteLength !== width * height * 4
+    ) {
+      throw new Error('HEIC 图片解码尺寸不一致');
+    }
+    const data = decoded.data;
 
-  const largePixels = resizeRgba(data, width, height, 1600);
-  const large = Buffer.from(
-    encodeJpeg({ data: largePixels.data, width: largePixels.width, height: largePixels.height }, 86).data,
-  );
-  const smallPixels = resizeRgba(data, width, height, 640);
-  const small = Buffer.from(
-    encodeJpeg({ data: smallPixels.data, width: smallPixels.width, height: smallPixels.height }, 84).data,
-  );
-  return { small, large, stillMime: 'image/jpeg', sourceFormat: 'heic', width, height };
+    const largePixels = resizeRgba(data, width, height, 1600);
+    const large = Buffer.from(
+      encodeJpeg({ data: largePixels.data, width: largePixels.width, height: largePixels.height }, 86).data,
+    );
+    const smallPixels = resizeRgba(data, width, height, 640);
+    const small = Buffer.from(
+      encodeJpeg({ data: smallPixels.data, width: smallPixels.width, height: smallPixels.height }, 84).data,
+    );
+    return { small, large, stillMime: 'image/jpeg', sourceFormat: 'heic', width, height };
+  } finally {
+    images.dispose();
+  }
 }
 
 /** Convert the package's still image into safe, browser-displayable cache buffers. */

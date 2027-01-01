@@ -31,15 +31,18 @@ function PasswordSetupForm({
   title,
   description,
   submitLabel,
+  requireCurrentPassword = false,
   onSubmit,
   onCancel,
 }: {
   title: string;
   description: string;
   submitLabel: string;
-  onSubmit: (password: string) => Promise<string | null>;
+  requireCurrentPassword?: boolean;
+  onSubmit: (password: string, currentPassword?: string) => Promise<string | null>;
   onCancel: () => void;
 }) {
+  const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
@@ -48,6 +51,10 @@ function PasswordSetupForm({
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (busy) return;
+    if (requireCurrentPassword && !currentPassword) {
+      setError('请先输入当前解锁密码');
+      return;
+    }
     if (password.length < 6) {
       setError('解锁密码至少需要 6 个字符');
       return;
@@ -59,7 +66,7 @@ function PasswordSetupForm({
     setBusy(true);
     setError('');
     try {
-      const message = await onSubmit(password);
+      const message = await onSubmit(password, requireCurrentPassword ? currentPassword : undefined);
       if (message) setError(message);
     } catch {
       setError('保存没有成功，请稍后再试');
@@ -74,10 +81,25 @@ function PasswordSetupForm({
         <h3>{title}</h3>
         <p>{description}</p>
       </div>
+      {requireCurrentPassword && (
+        <label className="settings-field">
+          <span>当前解锁密码</span>
+          <input
+            autoFocus
+            type="password"
+            value={currentPassword}
+            onChange={(event) => setCurrentPassword(event.target.value)}
+            autoComplete="current-password"
+            placeholder="输入当前账号的解锁密码"
+            maxLength={128}
+            disabled={busy}
+          />
+        </label>
+      )}
       <label className="settings-field">
         <span>解锁密码</span>
         <input
-          autoFocus
+          autoFocus={!requireCurrentPassword}
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
@@ -575,8 +597,8 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
     setScreen('confirmLogout');
   };
 
-  const savePassword = async (password: string): Promise<string | null> => {
-    const result = await window.cloudnest.accounts.setPassword(password);
+  const savePassword = async (password: string, currentPassword?: string): Promise<string | null> => {
+    const result = await window.cloudnest.accounts.setPassword(password, currentPassword);
     if (!result.ok) return result.error;
     setState(result.value);
     if (pendingAction?.kind === 'add') {
@@ -660,15 +682,19 @@ export function SettingsDialog({ onClose }: SettingsDialogProps) {
     );
   } else if (screen === 'setPassword') {
     const isAdding = pendingAction?.kind === 'add';
+    const isChanging = !pendingAction && Boolean(active?.hasPassword);
     content = (
       <PasswordSetupForm
-        title={isAdding ? '先保护当前账号' : '先为当前账号设置解锁密码'}
+        title={isChanging ? '修改解锁密码' : isAdding ? '先保护当前账号' : '先为当前账号设置解锁密码'}
         description={
-          isAdding
-            ? '添加新账号后，当前账号会被锁定。请先为它设置解锁密码，之后重新启用时用它或 Windows Hello 验证。'
-            : '切换到其他账号后，当前账号会被锁定。请先为它设置解锁密码，否则无法重新启用。'
+          isChanging
+            ? '修改当前账号的解锁密码前需要先输入当前密码。修改后旧密码立即失效。'
+            : isAdding
+              ? '添加新账号后，当前账号会被锁定。请先为它设置解锁密码，之后重新启用时用它或 Windows Hello 验证。'
+              : '切换到其他账号后，当前账号会被锁定。请先为它设置解锁密码，否则无法重新启用。'
         }
-        submitLabel="设置并继续"
+        submitLabel={isChanging ? '保存新密码' : '设置并继续'}
+        requireCurrentPassword={isChanging}
         onSubmit={savePassword}
         onCancel={goMain}
       />

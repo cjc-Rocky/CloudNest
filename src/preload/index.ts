@@ -36,8 +36,8 @@ const api: CloudNestApi = {
   },
   accounts: {
     getState: () => ipcRenderer.invoke(IPC.accountsGetState) as Promise<IpcResult<AccountsState>>,
-    setPassword: (password: string) =>
-      ipcRenderer.invoke(IPC.accountsSetPassword, password) as Promise<IpcResult<AccountsState>>,
+    setPassword: (password: string, currentPassword?: string) =>
+      ipcRenderer.invoke(IPC.accountsSetPassword, password, currentPassword) as Promise<IpcResult<AccountsState>>,
     switchTo: (id: string, password?: string) =>
       ipcRenderer.invoke(IPC.accountsSwitch, id, password) as Promise<IpcResult<AccountsState>>,
     switchWithHello: (id: string) =>

@@ -200,6 +200,7 @@ async function activateCurrentAccount(): Promise<void> {
   disposeQr();
   qrPurpose = 'login';
   pendingAddedCredential = null;
+  media?.cleanupExternalTempsSync();
   if (gateway instanceof CloudClient) gateway.resetHost();
   const clearCache = session.defaultSession.clearCache().catch(() => undefined);
   try {
@@ -290,6 +291,7 @@ function registerIpc(): void {
       if (hash) await library.clearAccountData(hash);
     }
     await auth.logout();
+    media?.cleanupExternalTempsSync();
     if (gateway instanceof CloudClient) gateway.resetHost();
     await session.defaultSession.clearCache().catch(() => undefined);
     sendAccountsState();
@@ -301,10 +303,13 @@ function registerIpc(): void {
       return fail(error, '读取账号列表失败');
     }
   });
-  ipcMain.handle(IPC.accountsSetPassword, async (_event, password: unknown): Promise<IpcResult<AccountsState>> => {
+  ipcMain.handle(IPC.accountsSetPassword, async (_event, password: unknown, currentPassword: unknown): Promise<IpcResult<AccountsState>> => {
     try {
       if (typeof password !== 'string' || password.length > 1024) return fail(new Error('解锁密码格式不正确'));
-      await auth.setActivePassword(password);
+      if (currentPassword !== undefined && (typeof currentPassword !== 'string' || currentPassword.length > 1024)) {
+        return fail(new Error('当前解锁密码格式不正确'));
+      }
+      await auth.setActivePassword(password, typeof currentPassword === 'string' ? currentPassword : undefined);
       return ok(await getAccountsState());
     } catch (error) {
       return fail(error, '解锁密码没有保存成功');
@@ -331,6 +336,7 @@ function registerIpc(): void {
       if (typeof id !== 'string' || id.length > 128) return fail(new Error('账号标识不正确'));
       const target = auth.getAccountsOverview().accounts.find((entry) => entry.id === id);
       if (!target) return fail(new Error('找不到这个账号，可能已经被移除'));
+      media?.cleanupExternalTempsSync();
       if (auth.getStatus().authenticated) auth.assertCanSwitchAway();
       const available = await refreshWindowsHelloAvailability(true);
       if (!available) return fail(new Error('Windows Hello 在此设备上不可用，请使用解锁密码'));
@@ -477,7 +483,6 @@ function registerIpc(): void {
   ipcMain.handle(IPC.appGetInfo, () => ({
     version: app.getVersion(),
     demo: demoMode,
-    dataPath: app.getPath('userData'),
   }));
 }
 
@@ -669,6 +674,7 @@ if (!gotLock) {
   app.on('before-quit', () => {
     isQuitting = true;
     disposeQr();
+    media?.cleanupExternalTempsSync();
     if (tray && !tray.isDestroyed()) tray.destroy();
     tray = null;
   });

@@ -40,13 +40,16 @@ export function verifyLockPassword(password: string, record: LockPasswordRecord 
   if (!record || record.algorithm !== 'scrypt') return false;
   if (typeof password !== 'string' || password.length === 0 || password.length > 1024) return false;
   try {
+    // Never trust attacker-controlled key-derivation cost parameters from the
+    // serialized vault. Only the format this build produces is accepted.
+    if (record.N !== 16384 || record.r !== 8 || record.p !== 1) return false;
     const salt = Buffer.from(record.salt, 'base64');
     const expected = Buffer.from(record.hash, 'base64');
-    if (expected.length === 0 || salt.length === 0) return false;
+    if (salt.length !== 16 || expected.length !== 64) return false;
     const derived = scryptSync(password, salt, expected.length, {
-      N: record.N || 16384,
-      r: record.r || 8,
-      p: record.p || 1,
+      N: 16384,
+      r: 8,
+      p: 1,
       maxmem: 64 * 1024 * 1024,
     });
     return derived.length === expected.length && timingSafeEqual(derived, expected);

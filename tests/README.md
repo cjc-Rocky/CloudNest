@@ -17,8 +17,8 @@ npm test
 - `calendar.test.ts`：日期键合法性、周一起始月历网格、内容数量映射、闰年与周一开始月份、忽略日期未知组。
 - `source-visibility.test.ts`：顶部文件夹开关的逐文件夹开启/关闭、全部关闭与恢复、`null` 全部开启语义、保持源顺序与忽略未知源。
 - `zoom.test.ts`：图片查看器缩放上下限、滚轮方向映射（像素/行/页）、鼠标锚点缩放不漂移、平移边界、从 pointerdown 状态计算 1:1 拖动位移（不会跨 pointermove 累加加速）与还原居中。
-- `account-password.test.ts`：解锁密码长度与纯空白拒绝、scrypt 随机盐哈希且不保存明文、错误密码/畸形记录拒绝。
-- `account-manager.test.ts`：多账号添加后旧账号锁定、正确/错误密码、Windows Hello 验证证明切换、vault 重载持久化、无密码禁止离开、重复账号拒绝、旧 `session.bin` 迁移、退出清空账号、旧账号令牌刷新代次隔离、退出后旧 session 不复活。
+- `account-password.test.ts`：解锁密码长度与纯空白拒绝、scrypt 随机盐哈希且不保存明文、错误密码/畸形记录与篡改参数拒绝。
+- `account-manager.test.ts`：多账号添加后旧账号锁定、正确/错误密码、Windows Hello 验证证明切换、vault 重载持久化、无密码禁止离开、重复账号拒绝、旧 `session.bin` 迁移、退出清空账号、旧账号令牌刷新代次隔离、退出后旧 session 不复活、修改密码需旧密码、连续失败退避。
 
 ## 桌面端自动化（开发者）
 
@@ -55,6 +55,7 @@ npm start
 - `account-logout.json`：验证每个账号行右侧的退出登录、退出锁定账号无需密码且不影响当前账号、退出当前账号后出现解锁另一个账号界面，以及错误/正确密码解锁剩余账号。
 - `account-security-probe.json`：渲染器返回值不含 token/哈希/salt/密码；伪造 `helloVerified`、空/错/对象/空值密码、路径式账号 ID 与弱密码的负向探测。
 - `account-media-isolation.json`：验证切换账号后旧账号的 fresh original/thumb 请求被主进程拒绝、重载后旧 URL 从内存缓存清除、切回解锁原账号后媒体恢复。
+- `password-change.json`：修改已设置解锁密码时显示当前密码、新密码、确认三项；错误当前密码显示“当前解锁密码不正确”，正确当前密码修改成功。
 
 注意：1.0.1 起 `CLOUDNEST_DEMO`、`CLOUDNEST_E2E_PLAN`、`CLOUDNEST_DEBUG_FILE`、`CLOUDNEST_USER_DATA` 只在未打包的开发构建（`app.isPackaged === false`）生效；打包版不再运行这些测试计划。`packaged-smoke.json` 仅用于未加打包门禁的历史构建或 QA 专用构建。
 
@@ -62,18 +63,19 @@ npm start
 
 ## 本机自动化结果（交付前）
 
-- `vitest`：11 个测试文件，102 项通过（含 5 项图片缩放/1:1 拖动测试、3 项锁定密码测试、8 项多账号状态测试、2 项旧账号响应隔离测试、4 项日历辅助测试、4 项文件夹可见性开关测试、35 项安全测试、10 项 LIVP/实况测试、3 项拍摄时间测试）。
+- `vitest`：11 个测试文件，105 项通过（含 5 项图片缩放/1:1 拖动测试、4 项锁定密码测试、10 项多账号状态测试、2 项旧账号响应隔离测试、4 项日历辅助测试、4 项文件夹可见性开关测试、35 项安全测试、10 项 LIVP/实况测试、3 项拍摄时间测试）。
 - `calendar-jump.json`：日历对话框打开时 2026-12 有 5 个有内容日期（4 个 1 张、21 日与 20 日各 3 张）、12 个月份选择；点击 2026-12-08 后弹层关闭、目标日高亮、相对滚动区顶部 10px（`scrollTop=673`）。临时 203 项/21 天夹具验证跨年跳到 2025-03-08 后只渲染 3 个日期组/23 张图、有「回到最新」按钮，点击后恢复 18 组/180 张与顶部滚动位置。
 - `folder-switches.json`：3 个文件夹（11+8+3=22）；「文件夹」按钮紧邻「日历」，打开后显示 3 个文件夹、各自数量和 3 个开关。关闭「旧手机备份」立即变为 19 项（0 损坏），按钮「文件夹 2/3」、副标题「共 19 个瞬间 · 已开启 2/3 个文件夹」，弹窗保持打开；只保留「旅行与风景」为 8 项。全部关闭显示「所有文件夹都已关闭」、0 张图；点「全部开启」恢复 22 项。Escape 和点外部均关闭（`open:false`）；侧栏单击「旧手机备份」仍进入该文件夹的 3 项视图，再点「全部时光」恢复 22 项。
 - `tray-lifecycle.json`：22 项/3 个文件夹扫描完成后关闭窗口：`windowVisible=false`、`windowDestroyed=false`、`trayExists=true`，页面 `visibilityState=hidden`；隐藏期间 `lastScanAt=1797868442916`、`scanStatus=done`、22 项不变。托盘单击恢复：`windowVisible=true`、`sameDocument=true`、同一 `timeOrigin`、22 张缩略图 0 损坏、无整理横幅、`lastScanAt` 仍不变；连续两轮后能在隐藏状态正常退出（退出码 0，0 个步骤错误）。
 - 1.1.0 CloudNest 更名：`vitest` 84 项通过；用 `CLOUDNEST_*` 变量重跑 `journal-preview.json`（22 项、宽屏 6 列 / 1080×700 5 列、0 损坏、无横向溢出）、`tray-lifecycle.json`（22 条日志、0 错误、托盘唤醒同一文档、无重扫）和 `security-ui.json`（19 条日志、0 错误；`window.cloudnest` 可用，`window.require/process/module` 为 undefined，`cloudnest:` CSP）。
 - 1.1.1 图片缩放走查：`zoom.test.ts` 4 项通过（全套 88 项/9 文件）；`image-zoom.json` 普通照片 100%→120%→246%→50%→还原 100%，`defaultPrevented=true`，22 张缩略图/读取正常；视频滚轮 `defaultPrevented=false`、无缩放样式或读数/提示；`image-zoom-live.json` 实况播放中滚轮不缩放且视频继续播放，播完静态可到 120%，重播后重置到 100%、播放中禁用，播完可缩到 84%，0 个步骤错误。
+- 1.1.9 安全整改走查：`vitest` 11 文件 / 105 项通过（新增 scrypt 参数/旧密码验证/失败退避 3 项）；`password-change.json` 16 条日志 0 错误：修改密码要求「当前解锁密码」，错误旧密码被拒，正确旧密码修改成功；`account-security-probe.json` 9 条日志 0 错误、`account-switching.json` 45 条日志 0 错误继续通过。
 - `capture-time.json`：四个文件的云盘 `createdAt/updatedAt` 都是 2026-11；时间线按 `takenAt` 排到 2025-02-03（IMG_8736.PNG，时钟 14:05）和 2024-06-15（IMG_8735.HEIC，时钟 09:30），无 `takenAt` 的文件分别按云盘时间 2024-11-03 与文件名 2023-12-31 回退；0 个损坏缩略图。
 - `live-photo.json`（合成 JPEG+MOV 夹具）：1 个 `.livp` 被索引并在照片筛选内；缩略图 960px 正常；查看器动态 `readyState=4`、`paused=false`、`duration=5.055`、错误码为空；播完显示「重播实况」，点击后再次播放成功。
 - 1.0.5 视图走查：`journal-preview.json` 得到 22 个等大缩略图、0 损坏、宽屏 6 列/1080×700 5 列、无横向溢出；`demo-flow.json` 47 步无错误事件，视频仍 `readyState=4`；`live-photo.json` 复测仍通过（角标为 `LIVE`，自动播放/播完回静态/重播均通过）。
 - 真实格式验证（公开的 iPhone 15 HEIC + HEVC MOV 样例，仅本地临时测试，不随源码分发）：HEIC 解码为 480×640 缩略图与 1200×1600 预览图；HEVC 动态 `readyState=4`、`duration≈2.005`、`videoWidth=1440`、无错误；播完可回到静态并重播。
 - `security-ui.json`：渲染进程无 `require/process/module`；CSP 拦截远程 fetch/图片；定位/摄像头/麦克风权限被拒绝；`window.open` 与远程/自定义协议导航被拦下。
-- 1.1.4–1.1.8 账号走查（真实 Electron 演示数据）：`account-switching.json` 45 条日志 0 错误；`account-logout.json` 31 条日志 0 错误（锁定账号无需密码退出；退出当前账号进入解锁另一个账号界面，错密码拒绝、正确密码进入）；`account-security-probe.json` 9 条日志 0 错误（token/哈希/salt/密码不外泄，伪造 proof、空/错/对象/空值密码、路径式 ID 全部被拒）；`account-media-isolation.json` 11 条日志 0 错误（切换后 fresh original/thumb 被拒，重载清除旧 URL 内存缓存，切回解锁后恢复）；`vitest` 11 文件 / 102 项通过。
+- 1.1.4–1.1.8 账号走查（真实 Electron 演示数据）：`account-switching.json` 45 条日志 0 错误；`account-logout.json` 31 条日志 0 错误（锁定账号无需密码退出；退出当前账号进入解锁另一个账号界面，错密码拒绝、正确密码进入）；`account-security-probe.json` 9 条日志 0 错误（token/哈希/salt/密码不外泄，伪造 proof、空/错/对象/空值密码、路径式 ID 全部被拒）；`account-media-isolation.json` 11 条日志 0 错误（切换后 fresh original/thumb 被拒，重载清除旧 URL 内存缓存，切回解锁后恢复）；`vitest` 11 文件 / 105 项通过。
 - Electron fuses 读取：`RunAsNode`、`NodeOptions`、`NodeCliInspect` 为 disabled；`CookieEncryption`、`EmbeddedAsarIntegrityValidation`、`OnlyLoadAppFromAsar` 为 enabled。
 - 1.0.2 Windows 启动修复：安装包 `customInstall` 与便携版解压后的 `icacls` 只给应用目录补充两项 AppContainer `(OI)(CI)(RX)`；已在安装到测试目录后通过 `icacls` 确认。当前绿色目录 `CloudNest.exe` 可在不带 `--no-sandbox` 的普通方式下启动。
 - `demo-flow.json`：47 条日志，无 console error / step error / 渲染进程异常；22 张缩略图全部加载，视频 `readyState=4`，切换递归后 13 项，页面标题/计数/分组符合预期。

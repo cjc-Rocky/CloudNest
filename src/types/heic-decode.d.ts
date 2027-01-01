@@ -5,5 +5,21 @@ declare module 'heic-decode' {
     data: Uint8ClampedArray;
   }
 
-  export default function decode(options: { buffer: Uint8Array }): Promise<HeicDecodeResult>;
+  interface HeicDecodedImage {
+    width: number;
+    height: number;
+    decode(): Promise<HeicDecodeResult>;
+  }
+
+  interface HeicDecodedImages extends Array<HeicDecodedImage> {
+    dispose(): void;
+  }
+
+  interface HeicDecoder {
+    (options: { buffer: Uint8Array }): Promise<HeicDecodeResult>;
+    all(options: { buffer: Uint8Array }): Promise<HeicDecodedImages>;
+  }
+
+  const decode: HeicDecoder;
+  export default decode;
 }

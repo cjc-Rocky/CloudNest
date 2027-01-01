@@ -112,7 +112,6 @@ export interface DownloadEvent {
 export interface AppInfo {
   version: string;
   demo: boolean;
-  dataPath: string;
 }
 
 export type IpcResult<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -129,7 +128,7 @@ export interface CloudNestApi {
   };
   accounts: {
     getState(): Promise<IpcResult<AccountsState>>;
-    setPassword(password: string): Promise<IpcResult<AccountsState>>;
+    setPassword(password: string, currentPassword?: string): Promise<IpcResult<AccountsState>>;
     switchTo(id: string, password?: string): Promise<IpcResult<AccountsState>>;
     switchWithHello(id: string): Promise<IpcResult<AccountsState>>;
     logoutAccount(id: string): Promise<IpcResult<AccountsState>>;

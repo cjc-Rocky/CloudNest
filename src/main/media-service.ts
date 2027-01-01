@@ -1,7 +1,7 @@
 import { app, dialog, net, protocol, shell } from 'electron';
 import { createHash } from 'node:crypto';
-import { existsSync } from 'node:fs';
-import { mkdir, open, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { existsSync, rmSync } from 'node:fs';
+import { mkdir, mkdtemp, open, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { DownloadEvent, MediaItem } from '../shared/types';
@@ -96,6 +96,7 @@ export class MediaService {
   private readonly thumbInflight = new Map<string, Promise<Buffer | null>>();
   private readonly liveInflight = new Map<string, Promise<LiveCacheMeta | null>>();
   private readonly lastDownloadEmit = new Map<string, number>();
+  private readonly externalOpenTemps = new Set<string>();
   private liveBuildActive = 0;
   private readonly liveBuildWaiters: (() => void)[] = [];
 
@@ -109,7 +110,37 @@ export class MediaService {
   }
 
   attach(): void {
+    void this.cleanupLegacyExternalTemps();
     protocol.handle(MEDIA_SCHEME, (request) => this.handleRequest(request).catch(() => this.textResponse('无法读取文件', 502)));
+  }
+
+  private async cleanupLegacyExternalTemps(): Promise<void> {
+    // Versions before 1.1.9 used fixed, reusable names under this directory.
+    try {
+      await rm(path.join(app.getPath('temp'), 'cloudnest-open'), { recursive: true, force: true });
+    } catch {
+      // Best-effort cleanup; a player may still hold one of the old files open.
+    }
+  }
+
+  private async cleanupExternalTemp(dir: string): Promise<void> {
+    try {
+      await rm(dir, { recursive: true, force: true });
+      this.externalOpenTemps.delete(dir);
+    } catch {
+      // Keep it tracked so before-quit can retry after the external app releases it.
+    }
+  }
+
+  cleanupExternalTempsSync(): void {
+    for (const dir of [...this.externalOpenTemps]) {
+      try {
+        rmSync(dir, { recursive: true, force: true });
+        this.externalOpenTemps.delete(dir);
+      } catch {
+        // Best-effort cleanup; never block logout or quit on a locked player file.
+      }
+    }
   }
 
   private textResponse(text: string, status = 404): Response {
@@ -633,18 +664,26 @@ export class MediaService {
 
   private async runOpenExternally(item: MediaItem): Promise<void> {
     const ext = safeTempExtension(item.name);
-    const dir = path.join(app.getPath('temp'), 'cloudnest-open');
-    const destination = path.join(dir, `${createHash('sha1').update(item.id).digest('hex').slice(0, 16)}.${ext}`);
+    let dir = '';
     try {
-      if (!existsSync(destination)) await this.downloadTo(item, destination, true);
+      const base = path.join(app.getPath('temp'), 'cloudnest-open');
+      await mkdir(base, { recursive: true });
+      dir = await mkdtemp(path.join(base, 'run-'));
+      this.externalOpenTemps.add(dir);
+      // A fresh unpredictable directory removes the reusable fixed path. The old
+      // on-disk cache is not consulted, so a replaced file can never be reopened.
+      const destination = path.join(dir, `media.${ext}`);
+      await this.downloadTo(item, destination, true);
       const error = await shell.openPath(destination);
       if (error) {
         this.emitDownload(
           { id: item.id, name: item.name, received: 0, total: null, state: 'error', error: '系统里没有可以打开此文件的应用', external: true },
           true,
         );
+        await this.cleanupExternalTemp(dir);
       }
     } catch {
+      if (dir) await this.cleanupExternalTemp(dir);
       // downloadTo already emitted the error.
     }
   }

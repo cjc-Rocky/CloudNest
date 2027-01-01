@@ -123,6 +123,52 @@ describe('multi-account AuthManager', () => {
     expect(auth.getAccountsOverview().activeId).toBe(prepared.id);
   });
 
+  it('requires the current lock password to change an existing password', async () => {
+    const auth = new AuthManager({ userDataPath: dir });
+    auth.init();
+    await auth.acceptCredential(credential('13800001111', 'token-a'), 'domain-a', false);
+    const firstId = auth.getAccountHash();
+    await auth.setActivePassword('alpha-password');
+    const prepared = auth.prepareAddCredential(credential('13900002222', 'token-b'), 'domain-b');
+    await auth.addAccountFromCredential(prepared, 'beta-password', false);
+
+    await expect(auth.setActivePassword('new-beta-password')).rejects.toThrow('当前解锁密码不正确');
+    await expect(auth.setActivePassword('new-beta-password', 'wrong-password')).rejects.toThrow('当前解锁密码不正确');
+    await auth.setActivePassword('new-beta-password', 'beta-password');
+    await auth.switchAccount(firstId, { password: 'alpha-password' }, false);
+    await expect(auth.switchAccount(prepared.id, { password: 'beta-password' }, false)).rejects.toThrow('密码不正确');
+    await auth.switchAccount(prepared.id, { password: 'new-beta-password' }, false);
+    expect(auth.getAccountHash()).toBe(prepared.id);
+  });
+
+  it('throttles repeated wrong unlock passwords without blocking Windows Hello or a later retry', async () => {
+    const auth = new AuthManager({ userDataPath: dir });
+    auth.init();
+    await auth.acceptCredential(credential('13800001111', 'token-a'), 'domain-a', false);
+    const firstId = auth.getAccountHash();
+    await auth.setActivePassword('alpha-password');
+    const prepared = auth.prepareAddCredential(credential('13900002222', 'token-b'), 'domain-b');
+    await auth.addAccountFromCredential(prepared, 'beta-password', false);
+    await auth.switchAccount(firstId, { password: 'alpha-password' }, false);
+    const originalNow = Date.now();
+    const now = vi.spyOn(Date, 'now');
+    try {
+      let fakeNow = originalNow;
+      now.mockImplementation(() => fakeNow);
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        await expect(auth.switchAccount(prepared.id, { password: 'wrong' }, false)).rejects.toThrow('密码不正确');
+      }
+      await expect(auth.switchAccount(prepared.id, { password: 'wrong' }, false)).rejects.toThrow('尝试次数过多');
+      await expect(auth.switchAccount(prepared.id, { password: 'beta-password' }, false)).rejects.toThrow('尝试次数过多');
+      expect(auth.getAccountHash()).toBe(firstId);
+      fakeNow += 16_000;
+      await auth.switchAccount(prepared.id, { password: 'beta-password' }, false);
+      expect(auth.getAccountHash()).toBe(prepared.id);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it('does not add an already saved account for a second time', async () => {
     const auth = new AuthManager({ userDataPath: dir });
     auth.init();
